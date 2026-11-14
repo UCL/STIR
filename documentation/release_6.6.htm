@@ -65,6 +65,14 @@
       <br>
       <a href=https://github.com/UCL/STIR/pull/1797>PR #1797</a>.
     </li>
+    <li>
+      <code>Array::size_all()</code> no longer opens an OpenMP parallel region (introduced in STIR 6.2).
+      <code>size_all()</code> is called very often (e.g. by <code>is_contiguous()</code> and when copying an array), and with
+      many threads opening the parallel region cost much more than the loop itself. This slowed down for instance the
+      Parallelproj projectors and the CUDA priors.
+      <br>
+      See <a href=https://github.com/UCL/STIR/issues/1781>issue #1781</a>.
+    </li>
   </ul>
 <!--
   <h4>Changes to examples</h4>
