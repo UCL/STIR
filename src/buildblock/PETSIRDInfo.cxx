@@ -225,13 +225,11 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   if (geom.replicated_modules[0].object.detecting_elements.transforms.empty())
     error("PETSIRDInfo: detecting_elements.transforms is empty (cannot infer element spacing/radius).");
 
-  type_of_module = get_petsird_scanner_info().scanner_geometry.replicated_modules.size() - 1;
+  petsird::TypeOfModule type_of_module = get_petsird_scanner_info().scanner_geometry.replicated_modules.size() - 1;
   if (type_of_module > 0)
     {
       error("Multiple types of PETSIRD modules are not supported. Abort.");
     }
-
-  module_pair = petsird::TypeOfModulePair{ type_of_module, type_of_module };
 
   const auto& tof_bin_edges = get_petsird_scanner_info().tof_bin_edges[type_of_module][type_of_module];
   info(format("Num. of TOF bins in PETSIRD {}", tof_bin_edges.NumberOfBins()));
@@ -258,32 +256,32 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   petsird::ExpandedDetectionBin expanded_detection_bin{ 0, 0, 0 }; // Check the first element of the first module
   auto ADP = petsird_helpers::geometry::get_ADP(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
 
-  for (uint32_t module = 0; module < 1; module++)
-    {
-      auto box = petsird_helpers::geometry::get_detecting_box(get_petsird_scanner_info(), module, expanded_detection_bin);
-      petsird::Coordinate front{ { 0.F, 0.F, 0.F } };
-      petsird::Coordinate back{ { 0.F, 0.F, 0.F } };
-      for (int i = 0; i < 4; ++i)
-        {
-          front.c += box.corners[i].c;
-          back.c += box.corners[i + 4].c;
-        }
-      front.c /= 4.F;
-      back.c /= 4.F;
+  // find DOI
+  {
+    auto box = petsird_helpers::geometry::get_detecting_box(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
+    petsird::Coordinate front{ { 0.F, 0.F, 0.F } };
+    petsird::Coordinate back{ { 0.F, 0.F, 0.F } };
+    for (int i = 0; i < 4; ++i)
+      {
+        front.c += box.corners[i].c;
+        back.c += box.corners[i + 4].c;
+      }
+    front.c /= 4.F;
+    back.c /= 4.F;
 
-      const auto axis = back.c - front.c;
-      const float crystal_length = my_norm(axis);
-      if (crystal_length <= 0.F)
-        error("PETSIRDInfo: Crystal has zero length.");
+    const auto axis = back.c - front.c;
+    const float crystal_length = my_norm(axis);
+    if (crystal_length <= 0.F)
+      error("PETSIRDInfo: Crystal has zero length.");
 
-      const auto outward = axis / crystal_length;
-      average_doi = dot(ADP.c - front.c, outward);
-    }
+    const auto outward = axis / crystal_length;
+    average_doi = dot(ADP.c - front.c, outward);
+  }
 
   //! Determine the DOI based on material's typical values, if ADP was not helpful.
   if (average_doi == 0) // For older PETSIRD versions
     {
-      warning("PETSIRDInfo was not able to deduce the average DOI. We will try to set some values based on the matterial of the "
+      warning("PETSIRDInfo was not able to deduce the average DOI. We will try to set some values based on the material of the "
               "module, if it exists (BGO, LSO and LYSO).");
       if (get_petsird_scanner_info().bulk_materials.size() > 0)
         {
@@ -302,7 +300,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   info(format("Average depth of interaction is : {}", average_doi));
   // Convert the detected radius to the inner radius
   radius -= average_doi;
-  info(format("Radius: {}", radius));
+  info(format("(Inner) radius: {}", radius));
   const std::set<float>& main_axis = vector_utils::get_largest_vector(unique_dim1_values, unique_dim2_values, unique_dim3_values);
 
   std::set<float> unique_angle_modules;
@@ -686,15 +684,19 @@ PETSIRDInfo::get_detection_efficiency_for_bin(const stir::DetectionPositionPair<
       error("BinNormalisationFromPETSIRD: DetectionPosition not found in STIR→PETSIRD map");
     }
 
+  // Currently only 1 type of module
+  constexpr petsird::TypeOfModule type_of_module0{ 0 };
+  constexpr petsird::TypeOfModule type_of_module1{ 0 };
   const auto det0 = petsird_helpers::make_detection_bin(
-      get_petsird_scanner_info(), type_of_module, it0->second); // it0->second is ExpandedDetectionBin
+      get_petsird_scanner_info(), type_of_module0, it0->second); // it0->second is ExpandedDetectionBin
 
-  const auto det1 = petsird_helpers::make_detection_bin(get_petsird_scanner_info(), type_of_module, it1->second);
+  const auto det1 = petsird_helpers::make_detection_bin(get_petsird_scanner_info(), type_of_module1, it1->second);
 
   // the module-pair efficiencies are only stored for ordered detection bins (first >= second), see petsird_helpers
-  if (det0 >= det1)
-    return petsird_helpers::get_detection_efficiency(get_petsird_scanner_info(), module_pair, det0, det1);
-  return petsird_helpers::get_detection_efficiency(get_petsird_scanner_info(), module_pair, det1, det0);
+  if (det0 >= det1 && type_of_module0 == type_of_module1)
+    return petsird_helpers::get_detection_efficiency(
+        get_petsird_scanner_info(), { type_of_module0, type_of_module1 }, det0, det1);
+  return petsird_helpers::get_detection_efficiency(get_petsird_scanner_info(), { type_of_module1, type_of_module0 }, det1, det0);
 }
 
 float

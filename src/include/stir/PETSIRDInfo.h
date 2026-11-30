@@ -172,10 +172,6 @@ private:
 
   bool is_block_configuration = false;
 
-  petsird::TypeOfModule type_of_module;
-
-  petsird::TypeOfModulePair module_pair;
-
   std::string forced_geometry = "";
   //! Mapping from PETSIRD expanded bins to STIR detection positions.
   shared_ptr<PETSIRDToSTIRDetectorIndexMap> petsird_to_stir;
