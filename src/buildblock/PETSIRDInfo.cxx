@@ -473,8 +473,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       511,                                                         // reference_energy_v
                       tof_bin_edges.NumberOfBins(),
                       (tof_bin_edges.edges[1] - tof_bin_edges.edges[0]) / speed_of_light_in_mm_per_ps_div2,
-                      *unique_tof_values.begin() * 10 // non-TOF
-                      ));
+                      *unique_tof_values.begin() / speed_of_light_in_mm_per_ps_div2));
       is_cylindrical = true;
       is_generic_geometry = false;
       is_block_configuration = false;
@@ -518,9 +517,9 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       1,                                                           // num_detector_layers_v
                       get_petsird_scanner_info().energy_resolution_at_511.front(), // energy_resolution_v
                       511,                                                         // reference_energy_v
-                      1,
-                      0.F,
-                      0.F,                   // non-TOF
+                      tof_bin_edges.NumberOfBins(),
+                      (tof_bin_edges.edges[1] - tof_bin_edges.edges[0]) / speed_of_light_in_mm_per_ps_div2,
+                      *unique_tof_values.begin() / speed_of_light_in_mm_per_ps_div2,
                       "BlocksOnCylindrical", // scanner_geometry_v
                       (*std::next(unique_elements_horizontal_values.begin())
                        - *unique_elements_horizontal_values.begin()), // axial_crystal_spacing_v
