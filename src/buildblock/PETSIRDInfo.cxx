@@ -245,18 +245,25 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   std::set<float> unique_tof_resolutions;
 
   int rotation_axis = -1;
-  float radius = 0;
+  float radius = 0.f;
   int radius_indx = -1;
   figure_out_scanner_blocks_and_rotation_axis(
       unique_dim1_values, unique_dim2_values, unique_dim3_values, radius, radius_indx, rotation_axis);
   if (rotation_axis == -1)
     is_cylindrical = false;
 
-  float average_doi = 0.0;
   petsird::ExpandedDetectionBin expanded_detection_bin{ 0, 0, 0 }; // Check the first element of the first module
   auto ADP = petsird_helpers::geometry::get_ADP(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
 
+  // find intrinsic tilt
+  float intrinsic_tilt = 0.f;
+  if (rotation_axis == 2)
+    intrinsic_tilt = std::atan2(ADP.c[0], -ADP.c[1]); // zero at x=0, y=-1
+  else
+    warning("Rotation axis is not along z. Intrinsic tilt not set.");
+
   // find DOI
+  float average_doi = 0.0;
   {
     auto box = petsird_helpers::geometry::get_detecting_box(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
     petsird::Coordinate front{ { 0.F, 0.F, 0.F } };
@@ -448,8 +455,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       element_horizontal_spacing[0], //* 10.f,
                       // bin_size_v
                       radius < 140 ? element_vertical_spacing[0] / 2 : element_vertical_spacing[0], // * 10.f,, // * 10.f,
-                      /*intrinsic_tilt_v*/
-                      0.f,
+                      intrinsic_tilt,
                       /*num_axial_blocks_per_bucket_v */
                       blocks_per_bucket_axial,
                       /*num_transaxial_blocks_per_bucket_v*/
@@ -496,8 +502,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       element_horizontal_spacing[0], //* 10.f,
                       // bin_size_v
                       radius < 140 ? element_vertical_spacing[0] / 2 : element_vertical_spacing[0], // * 10.f,
-                      /*intrinsic_tilt_v*/
-                      0.f,
+                      intrinsic_tilt,
                       /*num_axial_blocks_per_bucket_v */
                       forced_axial_buckets,
                       /*num_transaxial_blocks_per_bucket_v*/
