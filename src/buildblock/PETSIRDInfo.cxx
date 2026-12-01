@@ -33,6 +33,7 @@
 #include "petsird/binary/protocols.h"
 #include "petsird/hdf5/protocols.h"
 #include <cmath>
+#include <array>
 
 START_NAMESPACE_STIR
 
@@ -220,7 +221,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     error("PETSIRDInfo: scanner_geometry.replicated_modules is empty.");
 
   if (geom.replicated_modules[0].transforms.empty())
-    warning("PETSIRDInfo: replicated_modules[0].transforms is empty (rotation/angles may be unreliable).");
+    error("PETSIRDInfo: replicated_modules[0].transforms is empty.");
 
   if (geom.replicated_modules[0].object.detecting_elements.transforms.empty())
     error("PETSIRDInfo: detecting_elements.transforms is empty (cannot infer element spacing/radius).");
@@ -320,8 +321,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   figure_out_block_element_transformations(unique_elements_dim1_values, unique_elements_dim2_values, unique_elements_dim3_values);
 
   std::vector<float> block_angular_spacing;
-  if (!vector_utils::get_spacing_uniform(
-          block_angular_spacing, unique_angle_modules, 1e-2)) /// epsilon * 10000) // relax epsilon here
+  if (!vector_utils::get_spacing_uniform(block_angular_spacing, unique_angle_modules, 1e-2))
     {
       is_cylindrical = false;
     }
@@ -421,11 +421,11 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     }
 
   info(format("I counted {} axial blocks with spacing {}", unique_dim3_values.size(), block_axial_spacing[0]));
-  // Check if the cyrcle area is less than 5% different from the polygon
+  // Check if the circle area is less than 5% different from the polygon
   float expected_circle_area = float(M_PI * radius * radius);
   float polygon_area
       = float(0.5f * unique_angle_modules.size() * radius * radius * std::sin(2.f * float(M_PI) / unique_angle_modules.size()));
-  info(format("Circle area: {}, Polygon area: {}, pct {}",
+  info(format("Circle area: {}, Polygon area: {}, percent {}",
               expected_circle_area,
               polygon_area,
               std::abs(expected_circle_area - polygon_area) / expected_circle_area));
@@ -543,13 +543,16 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     }
   catch (const std::exception& e)
     {
-      error(format("Interfile parsing ended up with the following incomplete/inconsistent scanner:\n{}\nPlease check.",
+      error(format("PETSIRD geometry inference ended up with the following incomplete/inconsistent scanner:\n{}\nBailing out.",
                    stir_scanner_sptr->parameter_info()));
     }
 
-  /// Now let's create the PETISIRD - STIR geometry mapping
+  /// Now let's create the PETSIRD - STIR geometry mapping
   petsird_to_stir = std::make_shared<PETSIRDToSTIRDetectorIndexMap>();
+  stir_to_petsird = std::make_shared<STIRToPETSIRDDetectorIndexMap>();
+#if 0 // unused
   petsird_map_sptr = std::make_shared<DetectorCoordinateMap::det_pos_to_coord_type>();
+#endif
 
   // enum class InnerLoopDim
   //{
@@ -622,16 +625,12 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       }
 
   // Reverse the mapping: from STIR detpos to PETSIRD mean coord
-  auto map = std::make_shared<STIRToPETSIRDDetectorIndexMap>();
-
   for (const auto& [petsird_bin, stir_pos] : (*petsird_to_stir))
     {
-      auto [it, inserted] = map->emplace(stir_pos, petsird_bin);
+      auto [it, inserted] = this->stir_to_petsird->emplace(stir_pos, petsird_bin);
       if (!inserted)
         error("Non-unique STIR DetectionPosition while building reverse map");
     }
-
-  stir_to_petsird = map;
 
   if (petsird_to_stir->size() != stir_to_petsird->size())
     {

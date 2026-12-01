@@ -79,13 +79,23 @@ public:
 
   inline shared_ptr<STIRToPETSIRDDetectorIndexMap> get_stir_to_petsird_map() const { return stir_to_petsird; }
 
+#if 0 // unused
   inline shared_ptr<DetectorCoordinateMap::det_pos_to_coord_type> get_petsird_map_sptr() const { return petsird_map_sptr; }
+#endif
+  inline bool is_generic_geometry_used() const
+  {
+    return is_generic_geometry;
+  }
 
-  inline bool is_generic_geometry_used() const { return is_generic_geometry; }
+  inline bool is_block_configuration_used() const
+  {
+    return is_block_configuration;
+  }
 
-  inline bool is_block_configuration_used() const { return is_block_configuration; }
-
-  inline bool is_cylindrical_configuration_used() const { return is_cylindrical; };
+  inline bool is_cylindrical_configuration_used() const
+  {
+    return is_cylindrical;
+  };
 
   float get_detection_efficiency_for_bin(const stir::DetectionPositionPair<>& dp) const;
 
@@ -177,8 +187,10 @@ private:
   shared_ptr<PETSIRDToSTIRDetectorIndexMap> petsird_to_stir;
 
   shared_ptr<STIRToPETSIRDDetectorIndexMap> stir_to_petsird;
+#if 0 // unused
   //! Mapping from STIR detection positions to PETSIRD coordinates.
   shared_ptr<DetectorCoordinateMap::det_pos_to_coord_type> petsird_map_sptr;
+#endif
 };
 
 END_NAMESPACE_STIR
