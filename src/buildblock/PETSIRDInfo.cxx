@@ -242,14 +242,14 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   //! TODO: Supports only single type of module
   numberOfElementsIndices
       = get_petsird_scanner_info().scanner_geometry.replicated_modules[0].object.detecting_elements.NumberOfObjects();
-  std::set<float> unique_dim1_values, unique_dim2_values, unique_dim3_values;
+  std::array<std::set<float>, 3> unique_dim_values;
   std::set<float> unique_tof_resolutions;
 
   int rotation_axis = -1;
   float radius = 0.f;
   int radius_indx = -1;
   figure_out_scanner_blocks_and_rotation_axis(
-      unique_dim1_values, unique_dim2_values, unique_dim3_values, radius, radius_indx, rotation_axis);
+      unique_dim_values[0], unique_dim_values[1], unique_dim_values[2], radius, radius_indx, rotation_axis);
   if (rotation_axis == -1)
     is_cylindrical = false;
 
@@ -309,7 +309,6 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   // Convert the detected radius to the inner radius
   radius -= average_doi;
   info(format("(Inner) radius: {}", radius));
-  const std::set<float>& main_axis = vector_utils::get_largest_vector(unique_dim1_values, unique_dim2_values, unique_dim3_values);
 
   std::set<float> unique_angle_modules;
   figure_out_block_angles(unique_angle_modules, rotation_axis);
@@ -409,7 +408,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     }
 
   std::vector<float> block_axial_spacing;
-  vector_utils::get_spacing_uniform(block_axial_spacing, main_axis);
+  vector_utils::get_spacing_uniform(block_axial_spacing, unique_dim_values[rotation_axis]);
   if (block_axial_spacing.size() < 1)
     {
       //      std::set<int>::iterator it = unique_elements_horizontal_values.begin();
@@ -420,7 +419,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       block_axial_spacing.push_back(std::abs(end - begin));
     }
 
-  info(format("I counted {} axial blocks with spacing {}", unique_dim3_values.size(), block_axial_spacing[0]));
+  info(format("I counted {} axial blocks with spacing {}", unique_dim_values[rotation_axis].size(), block_axial_spacing[0]));
   // Check if the circle area is less than 5% different from the polygon
   float expected_circle_area = float(M_PI * radius * radius);
   float polygon_area
@@ -443,7 +442,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       std::string("PETSIRD_defined_scanner"),
                       /* num dets per ring */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()),
-                      unique_dim3_values.size() * unique_elements_horizontal_values.size() /* num of rings */,
+                      unique_dim_values[rotation_axis].size() * unique_elements_horizontal_values.size() /* num of rings */,
                       /* number of non arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* number of maximum arccor bins */
@@ -482,7 +481,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     }
   else
     {
-      const uint32_t forced_axial_buckets = unique_dim3_values.size();
+      const uint32_t forced_axial_buckets = unique_dim_values[rotation_axis].size();
       info("PETSIRDInfo: The cylindrical area is less than 95% matching the polygon area. We will predsume a non-cylindrical "
            "configuration.");
       stir_scanner_sptr.reset(
@@ -490,7 +489,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       std::string("PETSIRD_defined_scanner"),
                       /* num dets per ring */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()),
-                      unique_dim3_values.size() * unique_elements_horizontal_values.size() /* num of rings */,
+                      unique_dim_values[rotation_axis].size() * unique_elements_horizontal_values.size() /* num of rings */,
                       /* number of non arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* number of maximum arccor bins */
