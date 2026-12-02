@@ -319,10 +319,25 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   std::set<float> unique_elements_dim1_values, unique_elements_dim2_values, unique_elements_dim3_values;
   figure_out_block_element_transformations(unique_elements_dim1_values, unique_elements_dim2_values, unique_elements_dim3_values);
 
+#if 1 // TODO remove
+  {
+    std::cout << "\nelement within module unique locations";
+    std::cout << "\ndim1: ";
+    for (auto f : unique_elements_dim1_values)
+      std::cout << f << ", ";
+    std::cout << "\ndim2: ";
+    for (auto f : unique_elements_dim2_values)
+      std::cout << f << ", ";
+    std::cout << "\ndim3: ";
+    for (auto f : unique_elements_dim3_values)
+      std::cout << f << ", ";
+    std::cout << "\n";
+  }
+#endif
   std::vector<float> block_angular_spacing;
   if (!vector_utils::get_spacing_uniform(block_angular_spacing, unique_angle_modules, 1e-2))
     {
-      is_cylindrical = false;
+      is_generic_geometry = true;
     }
 
   std::size_t group2 = 0, group3 = 0;
@@ -356,11 +371,11 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     {
       if (!vector_utils::get_spacing_uniform(element_horizontal_spacing, unique_elements_dim3_values))
         {
-          is_cylindrical = false;
+          is_generic_geometry = true;
         }
       if (!vector_utils::get_spacing_uniform(element_vertical_spacing, unique_elements_dim2_values))
         {
-          is_cylindrical = false;
+          is_generic_geometry = true;
         }
       unique_elements_horizontal_values = unique_elements_dim3_values;
       unique_elements_vertical_values = unique_elements_dim2_values;
@@ -404,11 +419,12 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       num_trans_crystals_per_block = unique_elements_vertical_values.size();
       num_axial_crystals_per_block = unique_elements_horizontal_values.size();
 
-      warning("No block structure detected: falling back to flat crystal layout.");
+      warning("No within-block structure detected: falling back to 1 block per bucket.");
     }
 
   std::vector<float> block_axial_spacing;
-  vector_utils::get_spacing_uniform(block_axial_spacing, unique_dim_values[rotation_axis]);
+  const bool uniform_block_axial_spacing
+      = vector_utils::get_spacing_uniform(block_axial_spacing, unique_dim_values[rotation_axis]);
   if (block_axial_spacing.size() < 1)
     {
       //      std::set<int>::iterator it = unique_elements_horizontal_values.begin();
@@ -419,7 +435,10 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       block_axial_spacing.push_back(std::abs(end - begin));
     }
 
-  info(format("I counted {} axial blocks with spacing {}", unique_dim_values[rotation_axis].size(), block_axial_spacing[0]));
+  info(format("I counted {} axial blocks with {} spacing {}",
+              unique_dim_values[rotation_axis].size(),
+              uniform_block_axial_spacing ? "uniform" : "non-uniform",
+              block_axial_spacing[0]));
   // Check if the circle area is less than 5% different from the polygon
   float expected_circle_area = float(M_PI * radius * radius);
   float polygon_area
@@ -428,10 +447,14 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
               expected_circle_area,
               polygon_area,
               std::abs(expected_circle_area - polygon_area) / expected_circle_area));
-  // This is the NeuroLF ratio.
+
+  if (!uniform_block_axial_spacing || is_generic_geometry)
+    error("PETSIRD code limitation: only 1 block per bucket etc right now");
+
   forced_geometry = "BlocksOnCylindrical";
   // TODO need to check on blocks spacing, so for now, never use cylindrical
   if (false) // std::abs(expected_circle_area - polygon_area) / expected_circle_area < 0.02f || forced_geometry == "cylindrical")
+             // // This is the NeuroLF ratio.
     {
       info(format("PETSIRDInfo: The cylindrical area {} is more than 95% matching the polygon area {}. We will presume a "
                   "cylindrical configuration.",
@@ -525,11 +548,12 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                        - *unique_elements_horizontal_values.begin()), // axial_crystal_spacing_v
                       (*std::next(unique_elements_vertical_values.begin())
                        - *unique_elements_vertical_values.begin()), // transaxial_crystal_spacing_v
-                      (*std::next(unique_elements_horizontal_values.begin()) - *unique_elements_horizontal_values.begin()) // TODO
-                          * num_axial_crystals_per_block * blocks_per_bucket_axial, // axial_block_spacing_v
+                      block_axial_spacing[0], // axial_block_spacing_v TODO only correct if the spacing is uniform, and the
+                                              // spacing within the block is uniform
                       (*std::next(unique_elements_vertical_values.begin()) - *unique_elements_vertical_values.begin())
-                          * num_trans_crystals_per_block * blocks_per_bucket_transaxial, // transaxial_block_spacing_v
-                      ""                                                                 // crystal_map_file_name_v
+                          * num_trans_crystals_per_block
+                          * blocks_per_bucket_transaxial, // transaxial_block_spacing_v TODO only correct in same ccase as above
+                      ""                                  // crystal_map_file_name_v
                       ));
       is_cylindrical = false;
       is_generic_geometry = false;
@@ -637,6 +661,32 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                   stir_to_petsird->size()));
 
       error("Forward and reverse maps differ in size");
+    }
+
+  // check (TODO make optional)
+  if (true)
+    {
+      for (uint32_t module = 0; module < numberOfModules; module++)
+        {
+          for (uint32_t elem = 0; elem < numberOfElementsIndices; elem++)
+            {
+              petsird::ExpandedDetectionBin expanded_detection_bin{ module, elem, 0 };
+              auto ADP = petsird_helpers::geometry::get_ADP(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
+              CartesianCoordinate3D<float> stir_ADP;
+              { // TODO not sure about signs
+                stir_ADP.x() = +ADP.c[0];
+                stir_ADP.y() = -ADP.c[1];
+                stir_ADP.z() = +ADP.c[2];
+              }
+              const DetectionPosition<> det_pos = (*petsird_to_stir)[expanded_detection_bin];
+              // Warning: will crash for cylindrical
+              const auto stir_coord = stir_scanner_sptr->get_coordinate_for_det_pos(det_pos);
+              if (norm(stir_coord - stir_ADP) > 1.)
+                {
+                  std::cerr << "mod=" << module << " el=" << elem << stir_ADP << " vs " << stir_coord << '\n';
+                }
+            }
+        }
     }
 }
 
