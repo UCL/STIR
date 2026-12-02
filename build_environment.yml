@@ -25,7 +25,7 @@ dependencies:
 #  - cuda-version ==${{ cuda_version }}
 #  - cuda-driver-dev: linux
 #  - cuda-cudart-dev
-  - libparallelproj=2
+  - libparallelproj=3
   - root_base>=6.38 # not win
   - libpetsird=0.12.2
 #  - zlib # win
