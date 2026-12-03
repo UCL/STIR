@@ -38,11 +38,11 @@
   <h3>Bug fixes</h3>
   <ul>
     <li>
-      
+      SAFIR list-mode parameter files: relative filenames are now relative to the directory of the parameter file,
+      as for Interfile headers. Previously, reading only worked when run from the directory of the parameter file.
       <br>
-      <a </a>.
+      <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
     </li>
-    
  </ul>
 
   <h3>New functionality</h3>
@@ -125,6 +125,11 @@
       <code>SPECTGPU is tested in test_PoissonLogLikelihoodWithLinearModelForMeanAndProjData_with_SPECTGPU and test_OSMAPOSL_spect_gpu.
       <br>
       <a href=https://github.com/UCL/STIR/pull/1687>PR #1687</a>.
+    </li>
+    <li>
+      <code>test_SAFIRCListmodeInputFileFormat</code> reads SAFIR list-mode data via a parameter file in another directory.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
     </li>
   </ul>
 </body>
