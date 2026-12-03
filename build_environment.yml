@@ -22,9 +22,6 @@ dependencies:
   - libboost-devel # really only libboost-headers needed, but CMake can then find a non-CONDA boost
   - hdf5 # not win and not (osx and arm64)
   - libitk-devel
-#  - cuda-version ==${{ cuda_version }}
-#  - cuda-driver-dev: linux
-#  - cuda-cudart-dev
   - libparallelproj=3
   - root_base>=6.38 # not win
   - libpetsird=0.12.2
