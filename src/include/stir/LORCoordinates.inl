@@ -177,7 +177,7 @@ get_sino_coords(
           _beta = -static_cast<coordT>(_PI) - _beta;
           _z2 = cyl_coords.p1().z();
           _z1 = cyl_coords.p2().z();
-          _swapped = false;
+          _swapped = true;
         }
       else
 
