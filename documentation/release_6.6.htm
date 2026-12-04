@@ -93,8 +93,20 @@
   <h3>Build system</h3>
   <ul>
     <li>
-    
-     
+      CMake 3.19 is now required. We recommend a much more recent version of CMake though.
+      <br>
+      parallelproj 1.x is no longer supported.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1798>PR #1798</a>.
+    </li>
+    <li>
+      STIR now supports <a href="https://github.com/KUL-recon-lab/libparallelproj/">libparallelproj</a> v3.0.
+      (The source interface is unchanged (new CUDA-stream parameters are optional), but the ABI has changed.)
+      v3.0 includes bug fixes, a faster TOF sinogram projector, and (optional) arbitrary TOF kernels via LUTs.
+      <br>
+      parallelproj 1.x is no longer supported.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1798>PR #1798</a>.
     </li>
   </ul>
 
