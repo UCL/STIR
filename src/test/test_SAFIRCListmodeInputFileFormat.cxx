@@ -6,7 +6,8 @@
   \brief Test program for stir::SAFIRCListmodeInputFileFormat
 
   Checks that relative filenames in the SAFIR parameter file are found relative
-  to the directory of that parameter file, as for Interfile headers.
+  to the directory of that parameter file, as for Interfile headers, and that
+  keywords set in one parameter file do not leak into the next one that is read.
 
   \author Tejaswi Naidu
 
@@ -44,8 +45,11 @@ public:
 
 private:
   //! Writes a template, a list-mode file and a parameter file into \a directory
-  void
-  write_files(const std::string& directory, const std::string& listmode_name_in_par, const std::string& template_name_in_par);
+  //! (\a extra_par_lines are added to the parameter file as-is)
+  void write_files(const std::string& directory,
+                   const std::string& listmode_name_in_par,
+                   const std::string& template_name_in_par,
+                   const std::string& extra_par_lines = "");
   //! Returns true if read_from_file<ListModeData> succeeds for \a par_filename
   bool can_read_listmode(const std::string& par_filename);
 };
@@ -53,7 +57,8 @@ private:
 void
 SAFIRCListmodeInputFileFormatTests::write_files(const std::string& directory,
                                                 const std::string& listmode_name_in_par,
-                                                const std::string& template_name_in_par)
+                                                const std::string& template_name_in_par,
+                                                const std::string& extra_par_lines)
 {
   shared_ptr<Scanner> scanner_sptr(new Scanner(Scanner::SAFIRDualRingPrototype));
   scanner_sptr->set_up();
@@ -83,7 +88,7 @@ SAFIRCListmodeInputFileFormatTests::write_files(const std::string& directory,
   par_file << "CListModeDataSAFIR Parameters:=\n"
            << "  listmode data filename:= " << listmode_name_in_par << "\n"
            << "  template projection data filename:= " << template_name_in_par << "\n"
-           << "END CListModeDataSAFIR Parameters:=\n";
+           << extra_par_lines << "END CListModeDataSAFIR Parameters:=\n";
 }
 
 bool
@@ -121,6 +126,17 @@ SAFIRCListmodeInputFileFormatTests::run_tests()
     std::cerr << "Absolute filenames\n";
     write_files(directory_with_separator, directory_with_separator + "listmode.safir", directory_with_separator + "template.hs");
     check(can_read_listmode(directory_name + "/listmode.par"), "reading SAFIR list-mode data with absolute filenames");
+  }
+  {
+    // The file format objects are kept in a registry and reused, so a value
+    // parsed from one file must not survive into the next file.
+    std::cerr << "Keywords do not carry over between parameter files\n";
+    write_files(directory_with_separator, "listmode.safir", "template.hs", "  LOR randomization (Gaussian) sigma:= 1\n");
+    check(!can_read_listmode(directory_name + "/listmode.par"),
+          "reading SAFIR list-mode data with LOR randomisation but no crystal map should fail");
+    write_files(directory_with_separator, "listmode.safir", "template.hs");
+    check(can_read_listmode(directory_name + "/listmode.par"),
+          "LOR randomization sigma from a previous parameter file should be reset to its default");
   }
 }
 

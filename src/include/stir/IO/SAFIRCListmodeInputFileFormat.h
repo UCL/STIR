@@ -84,7 +84,7 @@ template <class EventDataType>
 class SAFIRCListmodeInputFileFormat : public InputFileFormat<ListModeData>, public ParsingObject
 {
 public:
-  SAFIRCListmodeInputFileFormat() {}
+  SAFIRCListmodeInputFileFormat() { set_defaults(); }
   const std::string get_name() const override { return "SAFIR Coincidence Listmode File Format"; }
 
   //! Checks in binary data file for correct signature.
@@ -178,6 +178,7 @@ protected:
   void set_defaults() override
   {
     base_type::set_defaults();
+    listmode_filename = "";
     crystal_map_filename = "";
     template_proj_data_filename = "";
     lor_randomization_sigma = 0.0;
@@ -185,6 +186,9 @@ protected:
 
   bool actual_do_parsing(const std::string& filename) const
   {
+    // ParsingObject::parse() does not call set_defaults(), and this object is reused for every file
+    // (it lives in the InputFileFormat registry), so reset here to avoid uninitialised or stale values.
+    const_cast<SAFIRCListmodeInputFileFormat<EventDataType>*>(this)->set_defaults();
     par_file_directory = get_directory_name(filename);
     // Ugly const_casts here, but I don't see an other nice way to use the parser
     if (const_cast<SAFIRCListmodeInputFileFormat<EventDataType>*>(this)->parse(filename.c_str()))
