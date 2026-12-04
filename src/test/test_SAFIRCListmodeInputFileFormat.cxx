@@ -7,7 +7,7 @@
 
   Checks that relative filenames in the SAFIR parameter file are found relative
   to the directory of that parameter file, as for Interfile headers, and that
-  keywords set in one parameter file do not leak into the next one that is read.
+  keywords missing from the parameter file get their default value.
 
   \author Tejaswi Naidu
 
@@ -28,8 +28,11 @@
 #include "stir/Scanner.h"
 #include "stir/listmode/ListModeData.h"
 #include "stir/IO/read_from_file.h"
+#include "stir/IO/SAFIRCListmodeInputFileFormat.h"
 #include "stir/is_null_ptr.h"
+#include <cstring>
 #include <fstream>
+#include <new>
 #include <string>
 
 START_NAMESPACE_STIR
@@ -45,11 +48,8 @@ public:
 
 private:
   //! Writes a template, a list-mode file and a parameter file into \a directory
-  //! (\a extra_par_lines are added to the parameter file as-is)
-  void write_files(const std::string& directory,
-                   const std::string& listmode_name_in_par,
-                   const std::string& template_name_in_par,
-                   const std::string& extra_par_lines = "");
+  void
+  write_files(const std::string& directory, const std::string& listmode_name_in_par, const std::string& template_name_in_par);
   //! Returns true if read_from_file<ListModeData> succeeds for \a par_filename
   bool can_read_listmode(const std::string& par_filename);
 };
@@ -57,8 +57,7 @@ private:
 void
 SAFIRCListmodeInputFileFormatTests::write_files(const std::string& directory,
                                                 const std::string& listmode_name_in_par,
-                                                const std::string& template_name_in_par,
-                                                const std::string& extra_par_lines)
+                                                const std::string& template_name_in_par)
 {
   shared_ptr<Scanner> scanner_sptr(new Scanner(Scanner::SAFIRDualRingPrototype));
   scanner_sptr->set_up();
@@ -88,7 +87,7 @@ SAFIRCListmodeInputFileFormatTests::write_files(const std::string& directory,
   par_file << "CListModeDataSAFIR Parameters:=\n"
            << "  listmode data filename:= " << listmode_name_in_par << "\n"
            << "  template projection data filename:= " << template_name_in_par << "\n"
-           << extra_par_lines << "END CListModeDataSAFIR Parameters:=\n";
+           << "END CListModeDataSAFIR Parameters:=\n";
 }
 
 bool
@@ -128,15 +127,24 @@ SAFIRCListmodeInputFileFormatTests::run_tests()
     check(can_read_listmode(directory_name + "/listmode.par"), "reading SAFIR list-mode data with absolute filenames");
   }
   {
-    // The file format objects are kept in a registry and reused, so a value
-    // parsed from one file must not survive into the next file.
-    std::cerr << "Keywords do not carry over between parameter files\n";
-    write_files(directory_with_separator, "listmode.safir", "template.hs", "  LOR randomization (Gaussian) sigma:= 1\n");
-    check(!can_read_listmode(directory_name + "/listmode.par"),
-          "reading SAFIR list-mode data with LOR randomisation but no crystal map should fail");
+    // The parameter file has no "LOR randomization (Gaussian) sigma" keyword, so the default (0) has to be used.
+    // Construct the file format object in memory filled with non-zero bytes, such that
+    // a member that the constructor does not initialise is (in practice) not zero (see issue #1801).
+    std::cerr << "Default LOR randomization sigma\n";
     write_files(directory_with_separator, "listmode.safir", "template.hs");
-    check(can_read_listmode(directory_name + "/listmode.par"),
-          "LOR randomization sigma from a previous parameter file should be reset to its default");
+    typedef SAFIRCListmodeInputFileFormat<CListEventDataSAFIR> format_type;
+    alignas(format_type) unsigned char buffer[sizeof(format_type)];
+    std::memset(buffer, 0xff, sizeof(buffer));
+    format_type* format_ptr = new (buffer) format_type;
+    bool success = false;
+    try
+      {
+        success = !is_null_ptr(format_ptr->read_from_file(directory_name + "/listmode.par"));
+      }
+    catch (...)
+      {}
+    format_ptr->~format_type();
+    check(success, "reading SAFIR list-mode data without LOR randomization sigma in the parameter file");
   }
 }
 

@@ -44,9 +44,9 @@
       <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
     </li>
     <li>
-      SAFIR list-mode parameter files: keywords that are not in the file now always take their default value.
-      Previously, the <code>LOR randomization (Gaussian) sigma</code> could be uninitialised (occasionally giving the error
-      that LOR randomisation needs a crystal map), and values from a previously read parameter file could carry over.
+      SAFIR list-mode parameter files: the <code>LOR randomization (Gaussian) sigma</code> now defaults to zero.
+      Previously, it was uninitialised when not in the parameter file, occasionally giving the error
+      that LOR randomisation needs a crystal map.
       <br>
       <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
     </li>
@@ -139,7 +139,7 @@
       <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
     </li>
     <li>
-      <code>test_SAFIRCListmodeInputFileFormat</code> checks that keywords from one SAFIR parameter file do not carry over to the next.
+      <code>test_SAFIRCListmodeInputFileFormat</code> checks that the LOR randomization sigma defaults to zero.
       <br>
       <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
     </li>
