@@ -43,6 +43,13 @@
       <br>
       <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
     </li>
+    <li>
+      SAFIR list-mode parameter files: the <code>LOR randomization (Gaussian) sigma</code> now defaults to zero.
+      Previously, it was uninitialised when not in the parameter file, occasionally giving the error
+      that LOR randomisation needs a crystal map.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
+    </li>
  </ul>
 
   <h3>New functionality</h3>
@@ -138,6 +145,11 @@
       <code>test_SAFIRCListmodeInputFileFormat</code> reads SAFIR list-mode data via a parameter file in another directory.
       <br>
       <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
+    </li>
+    <li>
+      <code>test_SAFIRCListmodeInputFileFormat</code> checks that the LOR randomization sigma defaults to zero.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
     </li>
   </ul>
 </body>

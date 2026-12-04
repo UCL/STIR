@@ -6,7 +6,8 @@
   \brief Test program for stir::SAFIRCListmodeInputFileFormat
 
   Checks that relative filenames in the SAFIR parameter file are found relative
-  to the directory of that parameter file, as for Interfile headers.
+  to the directory of that parameter file, as for Interfile headers, and that
+  keywords missing from the parameter file get their default value.
 
   \author Tejaswi Naidu
 
@@ -27,8 +28,11 @@
 #include "stir/Scanner.h"
 #include "stir/listmode/ListModeData.h"
 #include "stir/IO/read_from_file.h"
+#include "stir/IO/SAFIRCListmodeInputFileFormat.h"
 #include "stir/is_null_ptr.h"
+#include <cstring>
 #include <fstream>
+#include <new>
 #include <string>
 
 START_NAMESPACE_STIR
@@ -121,6 +125,26 @@ SAFIRCListmodeInputFileFormatTests::run_tests()
     std::cerr << "Absolute filenames\n";
     write_files(directory_with_separator, directory_with_separator + "listmode.safir", directory_with_separator + "template.hs");
     check(can_read_listmode(directory_name + "/listmode.par"), "reading SAFIR list-mode data with absolute filenames");
+  }
+  {
+    // The parameter file has no "LOR randomization (Gaussian) sigma" keyword, so the default (0) has to be used.
+    // Construct the file format object in memory filled with non-zero bytes, such that
+    // a member that the constructor does not initialise is (in practice) not zero (see issue #1801).
+    std::cerr << "Default LOR randomization sigma\n";
+    write_files(directory_with_separator, "listmode.safir", "template.hs");
+    typedef SAFIRCListmodeInputFileFormat<CListEventDataSAFIR> format_type;
+    alignas(format_type) unsigned char buffer[sizeof(format_type)];
+    std::memset(buffer, 0xff, sizeof(buffer));
+    format_type* format_ptr = new (buffer) format_type;
+    bool success = false;
+    try
+      {
+        success = !is_null_ptr(format_ptr->read_from_file(directory_name + "/listmode.par"));
+      }
+    catch (...)
+      {}
+    format_ptr->~format_type();
+    check(success, "reading SAFIR list-mode data without LOR randomization sigma in the parameter file");
   }
 }
 

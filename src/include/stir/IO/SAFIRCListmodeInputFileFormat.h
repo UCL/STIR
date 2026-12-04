@@ -84,7 +84,7 @@ template <class EventDataType>
 class SAFIRCListmodeInputFileFormat : public InputFileFormat<ListModeData>, public ParsingObject
 {
 public:
-  SAFIRCListmodeInputFileFormat() {}
+  SAFIRCListmodeInputFileFormat() { set_defaults(); }
   const std::string get_name() const override { return "SAFIR Coincidence Listmode File Format"; }
 
   //! Checks in binary data file for correct signature.
@@ -178,6 +178,7 @@ protected:
   void set_defaults() override
   {
     base_type::set_defaults();
+    listmode_filename = "";
     crystal_map_filename = "";
     template_proj_data_filename = "";
     lor_randomization_sigma = 0.0;
