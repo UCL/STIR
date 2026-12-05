@@ -137,6 +137,28 @@ ForwardProjectorByBinParallelproj::actual_forward_project(RelatedViewgrams<float
       || (max_tangential_pos_num != this->_proj_data_info_sptr->get_max_tangential_pos_num()))
     error("STIR wrapping of Parallelproj projectors current only handles projecting all data");
 
+  if (_helper->viewgram_order)
+    {
+#ifdef parallelproj1
+      error("Parallelproj per viewgram needs parallelproj 2 or later");
+#else
+      for (auto& viewgram : viewgrams)
+        {
+          const long long offset = _helper->viewgram_offsets[viewgram.get_segment_num()][viewgram.get_view_num()];
+          joseph3d_fwd(_helper->xstart.data() + 3 * offset,
+                       _helper->xend.data() + 3 * offset,
+                       _image_for_PP.data(),
+                       _helper->origin.data(),
+                       _helper->voxsize.data(),
+                       viewgram.get_full_data_ptr(),
+                       viewgram.size_all(),
+                       _helper->imgdim.data());
+          viewgram.release_full_data_ptr();
+        }
+#endif
+      return;
+    }
+
   viewgrams = _projected_data_sptr->get_related_viewgrams(
       viewgrams.get_basic_view_segment_num(), _symmetries_sptr, false, viewgrams.get_basic_timing_pos_num());
 }
@@ -166,6 +188,12 @@ ForwardProjectorByBinParallelproj::set_input(const DiscretisedDensity<3, float>&
       const float radius = this->_proj_data_info_sptr->get_scanner_sptr()->get_inner_ring_radius();
       const float image_radius = _helper->voxsize[2] * _helper->imgdim[2] / 2;
       truncate_rim(*_density_sptr, static_cast<int>(std::max((image_radius - radius) / _helper->voxsize[2], 0.F)));
+    }
+
+  if (_helper->viewgram_order)
+    {
+      _image_for_PP.assign(_density_sptr->begin_all_const(), _density_sptr->end_all_const());
+      return;
     }
 
   std::vector<float> image_vec;

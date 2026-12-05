@@ -11,7 +11,7 @@
 
 */
 /*
-    Copyright (C) 2019, 2021 University College London
+    Copyright (C) 2019, 2021, 2026 University College London
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -23,6 +23,7 @@
 
 #include "stir/RegisteredParsingObject.h"
 #include "stir/recon_buildblock/BackProjectorByBin.h"
+#include "cuvec.cuh"
 //#include "stir/recon_buildblock/Parallelproj_projector/ParallelprojHelper.h"
 
 START_NAMESPACE_STIR
@@ -115,6 +116,7 @@ private:
   bool _cuda_verbosity;
   int _num_gpu_chunks;
   bool _restrict_to_cylindrical_FOV;
+  CuVec<float> _image_for_PP;
 };
 
 END_NAMESPACE_STIR

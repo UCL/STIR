@@ -169,6 +169,17 @@ BackProjectorByBinParallelproj::get_output(DiscretisedDensity<3, float>& density
               + explanation);
       }
   }
+  if (_helper->viewgram_order)
+    {
+      std::copy(_image_for_PP.begin(), _image_for_PP.end(), density.begin_all());
+      if (this->_restrict_to_cylindrical_FOV)
+        {
+          const float radius = this->_proj_data_info_sptr->get_scanner_sptr()->get_inner_ring_radius();
+          const float image_radius = _helper->voxsize[2] * _helper->imgdim[2] / 2;
+          truncate_rim(density, static_cast<int>(std::max((image_radius - radius) / _helper->voxsize[2], 0.F)));
+        }
+      return;
+    }
   std::vector<float> image_vec;
   float* image_ptr;
   if (density.is_contiguous())
@@ -307,6 +318,8 @@ BackProjectorByBinParallelproj::start_accumulating_in_new_target()
   BackProjectorByBin::start_accumulating_in_new_target();
   //  reset the Parallelproj sinogram
   _proj_data_to_backproject_sptr->fill(0.F);
+  if (_helper->viewgram_order)
+    _image_for_PP.assign(_density_sptr->size_all(), 0.F);
 }
 
 void
@@ -321,6 +334,28 @@ BackProjectorByBinParallelproj::actual_back_project(const RelatedViewgrams<float
       || (min_tangential_pos_num != this->_proj_data_info_sptr->get_min_tangential_pos_num())
       || (max_tangential_pos_num != this->_proj_data_info_sptr->get_max_tangential_pos_num()))
     error("STIR wrapping of Parallelproj projectors current only handles projecting all data");
+
+  if (_helper->viewgram_order)
+    {
+#ifdef parallelproj1
+      error("Parallelproj per viewgram needs parallelproj 2 or later");
+#else
+      for (const auto& viewgram : related_viewgrams)
+        {
+          const long long offset = _helper->viewgram_offsets[viewgram.get_segment_num()][viewgram.get_view_num()];
+          joseph3d_back(_helper->xstart.data() + 3 * offset,
+                        _helper->xend.data() + 3 * offset,
+                        _image_for_PP.data(),
+                        _helper->origin.data(),
+                        _helper->voxsize.data(),
+                        viewgram.get_const_full_data_ptr(),
+                        viewgram.size_all(),
+                        _helper->imgdim.data());
+          viewgram.release_const_full_data_ptr();
+        }
+#endif
+      return;
+    }
 
   _proj_data_to_backproject_sptr->set_related_viewgrams(related_viewgrams);
 }
