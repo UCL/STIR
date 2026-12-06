@@ -5,7 +5,6 @@
   \file
   \ingroup LOR
   \brief Implementations for LORCoordinates.h
-  \warning This is all preliminary and likely to change.
   \author Kris Thielemans
   \author Parisa Khateri
 
@@ -13,7 +12,7 @@
 /*
     Copyright (C) 2004- 2013, Hammersmith Imanet Ltd
     Copyright 2017 ETH Zurich, Institute of Particle Physics and Astrophysics
-    Copyright (C) 2018, University College London
+    Copyright (C) 2018, 2026 University College London
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -165,7 +164,7 @@ get_sino_coords(
      Now bring into standard range and set z accordingly */
   if (_phi < static_cast<coordT>(_PI))
     {
-      if (_beta >= static_cast<coordT>(_PI) / 2)
+      if (_beta > static_cast<coordT>(_PI) / 2)
         {
           _beta = static_cast<coordT>(_PI) - _beta;
           _z2 = cyl_coords.p1().z();
@@ -179,8 +178,22 @@ get_sino_coords(
           _z1 = cyl_coords.p2().z();
           _swapped = true;
         }
+      else if (_beta == static_cast<coordT>(_PI) / 2)
+        {
+          if (cyl_coords.p1().z() <= cyl_coords.p2().z())
+            {
+              _z1 = cyl_coords.p1().z();
+              _z2 = cyl_coords.p2().z();
+              _swapped = false;
+            }
+          else
+            {
+              _z2 = cyl_coords.p1().z();
+              _z1 = cyl_coords.p2().z();
+              _swapped = true;
+            }
+        }
       else
-
         {
           _z1 = cyl_coords.p1().z();
           _z2 = cyl_coords.p2().z();
@@ -203,7 +216,7 @@ get_sino_coords(
           _beta += static_cast<coordT>(_PI);
           _z1 = cyl_coords.p1().z();
           _z2 = cyl_coords.p2().z();
-          _swapped = true;
+          _swapped = false;
         }
       else
         {
@@ -211,6 +224,12 @@ get_sino_coords(
           _z2 = cyl_coords.p1().z();
           _z1 = cyl_coords.p2().z();
           _swapped = true;
+        }
+      // corner case
+      if (_beta == -static_cast<coordT>(_PI) / 2 && _z2 > _z1)
+        {
+          std::swap(_z1, _z2);
+          _swapped = !_swapped;
         }
     }
   assert(_phi >= 0);

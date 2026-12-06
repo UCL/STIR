@@ -436,7 +436,7 @@ public:
     check_state();
     return _swapped;
   }
-  bool is_swapped()
+  bool& is_swapped()
   {
     check_state();
     return _swapped;
@@ -573,7 +573,7 @@ public:
     check_state();
     return _swapped;
   }
-  bool is_swapped()
+  bool& is_swapped()
   {
     check_state();
     return _swapped;
