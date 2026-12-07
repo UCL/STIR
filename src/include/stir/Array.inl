@@ -263,11 +263,6 @@ Array<num_dimensions, elemT>::size_all() const
 {
   this->check_state();
   size_t acc = 0;
-#ifdef STIR_OPENMP
-#  if _OPENMP >= 201107
-#    pragma omp parallel for reduction(+ : acc)
-#  endif
-#endif
   for (int i = this->get_min_index(); i <= this->get_max_index(); i++)
     acc += this->num[i].size_all();
   return acc;

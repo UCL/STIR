@@ -412,6 +412,9 @@ device_writable_ptr(Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp, const 
 }
 #endif
 
+void cu_allocate(float*& array, size_t size);
+void cu_free(float*& array);
+
 #ifdef __CUDACC__
 
 //! \brief Performs a parallel reduction sum on shared memory within a CUDA thread block, final value stored in shared_mem[0].

@@ -27,6 +27,7 @@ set(${dir_SIMPLE_TEST_EXE_SOURCES}
 	test_ScatterSimulation.cxx
         test_ML_norm.cxx
 	test_proj_data_info_subsets_pet.cxx
+        test_SAFIRCListmodeInputFileFormat.cxx
 )
 
 set(${dir_SIMPLE_TEST_EXE_SOURCES_NO_REGISTRIES}

@@ -38,6 +38,14 @@ START_NAMESPACE_STIR
 
   \warning All this only works when all keys are set in the initialise_keymap()
   function, and \b only there.
+
+  \warning parse() does not call set_defaults(). Variables for keywords that are not
+  present in the input keep their current value. This allows an application to set its
+  own values before parsing, but it means that a derived class normally has to call
+  set_defaults() in its constructor, otherwise those variables might be uninitialised.
+  It also means that when parse() is called again on the same object, variables for
+  keywords that are not in the new input keep the value of the previous parse().
+  (ask_parameters() does call set_defaults() at present.)
   \see KeyParser
 */
 
@@ -52,6 +60,7 @@ public:
   /*! \name parsing functions
 
       parse() returns false if there is some error, true otherwise.
+      \warning set_defaults() is not called, see the class documentation.
   */
   //@{
   bool parse(std::istream& f);

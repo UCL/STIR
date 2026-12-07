@@ -4,6 +4,7 @@
 
         Copyright 2015 ETH Zurich, Institute of Particle Physics
         Copyright 2020 Positrigo AG, Zurich
+        Copyright 2026 Tejaswi Naidu
 
         Licensed under the Apache License, Version 2.0 (the "License");
         you may not use this file except in compliance with the License.
@@ -42,6 +43,7 @@
 #include "stir/info.h"
 #include "stir/error.h"
 #include "stir/utilities.h"
+#include "stir/FilePath.h"
 #include "stir/ParsingObject.h"
 
 #include "stir/listmode/CListRecordSAFIR.h"
@@ -72,6 +74,8 @@ each event.
         END CListModeDataSAFIR Parameters:=
   \endcode
 
+  Relative filenames are relative to the directory of the parameter file, as for Interfile headers.
+
   The first 32 bytes of the binary file are interpreted as file signature and matched against the strings "MUPET CListModeData\0",
 "SAFIR CListModeData\0" and "NeuroLF CListModeData\0". If either is successfull, the class claims it can read the file format. The
 rest of the file is read as records as specified as template parameter, e.g. CListRecordSAFIR.
@@ -80,7 +84,7 @@ template <class EventDataType>
 class SAFIRCListmodeInputFileFormat : public InputFileFormat<ListModeData>, public ParsingObject
 {
 public:
-  SAFIRCListmodeInputFileFormat() {}
+  SAFIRCListmodeInputFileFormat() { set_defaults(); }
   const std::string get_name() const override { return "SAFIR Coincidence Listmode File Format"; }
 
   //! Checks in binary data file for correct signature.
@@ -152,6 +156,8 @@ protected:
   mutable std::string crystal_map_filename;
   mutable std::string template_proj_data_filename;
   mutable double lor_randomization_sigma;
+  //! directory of the parameter file being parsed, prepended to relative filenames
+  mutable std::string par_file_directory;
 
   bool actual_can_read(const FileSignature& signature, std::istream& input) const override
   {
@@ -172,6 +178,7 @@ protected:
   void set_defaults() override
   {
     base_type::set_defaults();
+    listmode_filename = "";
     crystal_map_filename = "";
     template_proj_data_filename = "";
     lor_randomization_sigma = 0.0;
@@ -179,6 +186,7 @@ protected:
 
   bool actual_do_parsing(const std::string& filename) const
   {
+    par_file_directory = get_directory_name(filename);
     // Ugly const_casts here, but I don't see an other nice way to use the parser
     if (const_cast<SAFIRCListmodeInputFileFormat<EventDataType>*>(this)->parse(filename.c_str()))
       {
@@ -191,6 +199,10 @@ protected:
 
   bool post_processing() override
   {
+    listmode_filename = prepend_par_file_directory(listmode_filename);
+    template_proj_data_filename = prepend_par_file_directory(template_proj_data_filename);
+    crystal_map_filename = prepend_par_file_directory(crystal_map_filename);
+
     if (!file_exists(listmode_filename))
       return true;
     else if (!file_exists(template_proj_data_filename))
@@ -203,6 +215,16 @@ protected:
   }
 
 private:
+  //! prepend par_file_directory to \a filename, unless it is empty or an absolute path
+  std::string prepend_par_file_directory(const std::string& filename) const
+  {
+    if (filename.empty())
+      return filename;
+    FilePath file_path(filename, false);
+    file_path.prepend_directory_name(par_file_directory);
+    return file_path.get_as_string();
+  }
+
   bool file_exists(const std::string& filename)
   {
     std::ifstream infile(filename.c_str());
