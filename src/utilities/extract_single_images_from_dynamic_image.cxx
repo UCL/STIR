@@ -94,7 +94,7 @@ main(int argc, char* argv[])
             {
               if (std::string(argv[1]).find("%") != std::string::npos)
                 {
-                  warning("The output_filename pattern is using the boost::format convention ('\%d')."
+                  warning("The output_filename pattern is using the boost::format convention ('%%d')."
                           "It is recommended to use fmt::format/std::format style formatting ('{}').");
                   current_filename = boost::str(boost::format(argv[1]) % i);
                 }

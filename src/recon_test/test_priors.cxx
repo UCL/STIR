@@ -656,7 +656,9 @@ int
 main(int argc, char** argv)
 {
   // option processing
+#ifdef STIR_WITH_CUDA
   bool do_cuda_tests = true;
+#endif
   while (argc > 1 && strncmp(argv[1], "--", 2) == 0)
     {
       if (strcmp(argv[1], "--help") == 0)
@@ -666,7 +668,13 @@ main(int argc, char** argv)
           exit(EXIT_SUCCESS);
         }
       else if (strcmp(argv[1], "--skip-cuda") == 0)
-        do_cuda_tests = false;
+        {
+#ifdef STIR_WITH_CUDA
+          do_cuda_tests = false;
+#else
+          // nothing to do
+#endif
+        }
       else
         {
           std::cerr << "Unknown option: " << argv[1] << "\nUse --help for more information\n";

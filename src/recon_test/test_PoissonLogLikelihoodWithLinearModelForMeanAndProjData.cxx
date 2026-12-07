@@ -52,6 +52,7 @@
 #include "stir/IO/read_from_file.h"
 #include "stir/IO/write_to_file.h"
 #include "stir/info.h"
+#include "stir/error.h"
 #include "stir/Succeeded.h"
 #include "stir/num_threads.h"
 #include <boost/random/uniform_01.hpp>
@@ -136,9 +137,9 @@ protected:
 
 PoissonLogLikelihoodWithLinearModelForMeanAndProjDataTests::PoissonLogLikelihoodWithLinearModelForMeanAndProjDataTests(
     char const* proj_data_filename, char const* const density_filename, ProjectorType projector_type)
-    : proj_data_filename(proj_data_filename),
-      density_filename(density_filename),
-      _projector_type(projector_type)
+    : _projector_type(projector_type),
+      proj_data_filename(proj_data_filename),
+      density_filename(density_filename)
 {}
 
 void
@@ -399,6 +400,11 @@ PoissonLogLikelihoodWithLinearModelForMeanAndProjDataTests::construct_input_data
 #ifdef STIR_WITH_CUDA
       case ProjectorType::SPECTGPU: {
         proj_pair_sptr = std::make_shared<SPECTGPU::ProjectorByBinPairUsingSPECTGPU>();
+        break;
+      }
+#else
+      case ProjectorType::SPECTGPU: {
+        error("SPECTGPU not supported: STIR built without CUDA");
         break;
       }
 #endif
