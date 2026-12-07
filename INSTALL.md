@@ -23,10 +23,15 @@ The following is an example when using conda. Adjust for your needs.
 git clone --recurse-submodules https://github.com/UCL/STIR
 cd STIR
 # potentially edit build_environment.yml if needed
-conda create env -f build_environment.yml
+conda env create -f build_environment.yml
+conda activate stir
 ```
 
-> ![TIP] If you have difficulties with CUDA versions, please consult
+If you want to build the STIR CUDA code (NVIDIA GPUs only), use `build_environment_cuda.yml` instead.
+It also installs the CUDA compiler, and conda picks the CUDA version that works with your driver.
+
+> [!TIP]
+> If you have difficulties with CUDA versions, please consult
 > https://docs.conda.io/projects/conda/en/stable/user-guide/tasks/manage-virtual.html#overriding-detected-packages.
 
 Now use CMake to configure, build and install.
@@ -36,7 +41,7 @@ CMAKE_INSTALL_PREFIX=~/install
 CONFIG=Release
 mkdir -p build
 cd build
-cmake -G Ninja -S .. -B . --DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_INSTALL_PREFIX} \
+cmake -G Ninja -S .. -B . -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_INSTALL_PREFIX} \
     -DBUILD_SWIG_PYTHON:BOOL=ON \
     -DCMAKE_BUILD_TYPE=${CONFIG} \
     -DCMAKE_INSTALL_RPATH_USE_LINK_PATH:BOOL=TRUE \
@@ -57,7 +62,7 @@ cd ../recon_test_pack
 ./run_scatter_tests.sh
 ./run_test_zoom_image.sh
 ./run_ML_norm_tests.sh
-./run_root_GATE.sh; fi
+./run_root_GATE.sh
 ./run_tests_modelling.sh
 cd SPECT
 ./run_SPECT_tests.sh
