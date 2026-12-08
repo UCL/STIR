@@ -8,7 +8,7 @@
 
   \author Kris Thielemans
   \author Nicole Jurjew
-    Copyright (C) 2021, 2023, 2024 University College London
+    Copyright (C) 2021, 2023, 2024, 2026 University College London
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -43,7 +43,8 @@ copy_to_array(const BasicCoordinate<3, T>& c, std::array<T, 3>& a)
 
 detail::ParallelprojHelper::ParallelprojHelper(const ProjDataInfo& p_info, const DiscretisedDensity<3, float>& density)
     : xstart(p_info.size_all() * 3),
-      xend(p_info.size_all() * 3)
+      xend(p_info.size_all() * 3),
+      viewgram_order(!p_info.is_tof_data())
 {
   info("Creating parallelproj data-structures", 2);
 
@@ -84,6 +85,9 @@ detail::ParallelprojHelper::ParallelprojHelper(const ProjDataInfo& p_info, const
   // the case in the future.
   const auto segment_sequence = ProjData::standard_segment_sequence(p_info);
   std::size_t index(0);
+  const int num_tang = p_info.get_num_tangential_poss();
+  if (viewgram_order)
+    viewgram_offsets.grow(p_info.get_min_segment_num(), p_info.get_max_segment_num());
 
 #ifdef STIR_OPENMP
   // Using too many threads is counterproductive according to my timings, so I limited to 8 (not necessarily optimal!).
@@ -107,11 +111,22 @@ detail::ParallelprojHelper::ParallelprojHelper(const ProjDataInfo& p_info, const
 #endif
   for (int seg : segment_sequence)
     {
+      const int num_axial = p_info.get_num_axial_poss(seg);
+      if (viewgram_order)
+        {
+          viewgram_offsets[seg].grow(p_info.get_min_view_num(), p_info.get_max_view_num());
+          for (int view_num = p_info.get_min_view_num(); view_num <= p_info.get_max_view_num(); ++view_num)
+            viewgram_offsets[seg][view_num] = index / 3 + (view_num - p_info.get_min_view_num()) * num_axial * num_tang;
+        }
       for (int axial_pos_num = p_info.get_min_axial_pos_num(seg); axial_pos_num <= p_info.get_max_axial_pos_num(seg);
            ++axial_pos_num)
         {
           for (int view_num = p_info.get_min_view_num(); view_num <= p_info.get_max_view_num(); ++view_num)
             {
+              const std::size_t row_index
+                  = viewgram_order
+                        ? 3 * (viewgram_offsets[seg][view_num] + (axial_pos_num - p_info.get_min_axial_pos_num(seg)) * num_tang)
+                        : index;
 #ifdef STIR_OPENMP
 #  pragma omp parallel for num_threads(num_threads_to_use)
 #endif
@@ -125,7 +140,7 @@ detail::ParallelprojHelper::ParallelprojHelper(const ProjDataInfo& p_info, const
                   bin.view_num() = view_num;
                   bin.tangential_pos_num() = tangential_pos_num;
                   // compute index for this bin (independent of multi-threading)
-                  const std::size_t this_index = index + (bin.tangential_pos_num() - p_info.get_min_tangential_pos_num()) * 3;
+                  const std::size_t this_index = row_index + (bin.tangential_pos_num() - p_info.get_min_tangential_pos_num()) * 3;
                   LORInAxialAndNoArcCorrSinogramCoordinates<float> lor;
                   LORAs2Points<float> lor_points;
 

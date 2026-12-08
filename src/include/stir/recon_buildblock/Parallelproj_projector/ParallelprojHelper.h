@@ -10,7 +10,7 @@
 
 */
 /*
-    Copyright (C) 2021 University College London
+    Copyright (C) 2021, 2026 University College London
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -21,6 +21,7 @@
 #define __stir_recon_buildblock_ParallelprojHelper_h__
 
 #include "stir/common.h"
+#include "stir/VectorWithOffset.h"
 #include "cuvec.cuh"
 #include <vector>
 #include <array>
@@ -58,6 +59,10 @@ public:
   float tofcenter_offset;
   float tofbin_width;
   short num_tof_bins;
+
+  // if true (non-TOF data), the LORs are stored per viewgram, starting at viewgram_offsets[segment_num][view_num]
+  bool viewgram_order;
+  VectorWithOffset<VectorWithOffset<long long>> viewgram_offsets;
 };
 
 } // namespace detail
