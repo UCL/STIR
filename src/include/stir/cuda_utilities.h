@@ -384,7 +384,7 @@ device_readable_ptr(const Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp)
 {
   if (onGPU(arr))
     {
-      prefetch_to_device(&*arr.begin_all(), arr.size_all());
+      prefetch_to_device(&*arr.begin_all(), arr.size_all() * sizeof(elemT));
       return &*arr.begin_all();
     }
   array_to_device(tmp, arr);
@@ -400,14 +400,14 @@ device_writable_ptr(Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp, const 
 {
   if (onGPU(arr))
     {
-      prefetch_to_device(&*arr.begin_all(), arr.size_all());
+      prefetch_to_device(&*arr.begin_all(), arr.size_all() * sizeof(elemT));
       return &*arr.begin_all();
     }
   if (copy_in)
     array_to_device(tmp, arr);
   else
     tmp.resize(arr.size_all());
-  prefetch_to_device(tmp.data(), tmp.size());
+  prefetch_to_device(tmp.data(), tmp.size() * sizeof(elemT));
   return tmp.data();
 }
 #endif
