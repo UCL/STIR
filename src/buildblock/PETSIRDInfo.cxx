@@ -250,6 +250,21 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   int radius_indx = -1;
   figure_out_scanner_blocks_and_rotation_axis(
       unique_dim_values[0], unique_dim_values[1], unique_dim_values[2], radius, radius_indx, rotation_axis);
+#if 1 // TODO remove
+  {
+    std::cout << "\nmodule unique locations";
+    std::cout << "\ndim1: ";
+    for (auto f : unique_dim_values[0])
+      std::cout << f << ", ";
+    std::cout << "\ndim2: ";
+    for (auto f : unique_dim_values[1])
+      std::cout << f << ", ";
+    std::cout << "\ndim3: ";
+    for (auto f : unique_dim_values[2])
+      std::cout << f << ", ";
+    std::cout << "\n";
+  }
+#endif
   if (rotation_axis == -1)
     is_cylindrical = false;
 
@@ -427,12 +442,17 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       = vector_utils::get_spacing_uniform(block_axial_spacing, unique_dim_values[rotation_axis]);
   if (block_axial_spacing.size() < 1)
     {
-      //      std::set<int>::iterator it = unique_elements_horizontal_values.begin();
-      //      std::advance(it,0);
+      // find block spacing by looking at first and last element.
+      // However, this gives the centre, while we actually need the edge-to-edge size.
+      // We will assume (roughly) equidistance spacing and use centre-to-centre / (N-1) * N
+      // TODO use actual detector-element shape.
+      // Note that the actual size might not matter if there's only 1 anyway.
+      const auto num_elems = unique_elements_horizontal_values.size();
+      if (num_elems <= 1)
+        error("only 1 block with 1 elem in axial direction. Cannot cope with this yet");
       float begin = *std::next(unique_elements_horizontal_values.begin(), 0);
-      //      std::advance(it,unique_elements_horizontal_values.size()-1);
-      float end = *std::next(unique_elements_horizontal_values.begin(), unique_elements_horizontal_values.size() - 1);
-      block_axial_spacing.push_back(std::abs(end - begin));
+      float end = *std::next(unique_elements_horizontal_values.begin(), num_elems - 1);
+      block_axial_spacing.push_back(std::abs(end - begin) * num_elems / (num_elems - 1));
     }
 
   info(format("I counted {} axial blocks with {} spacing {}",
