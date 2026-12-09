@@ -58,7 +58,7 @@ out-of-scope. This image needs to be converted to mu-values (in units cm^-1).
 You can try the `nm_signa2mu` program of the `pet-rd-tools` for this.
 Unfortunately, in this release, the obtained mu-map needs to be x,z flipped and 
 rotated by 5.23 degrees in (anti-clockwise) direction. We recommend
-reconstructing the data with attenuation correction, and using
+reconstructing the data without attenuation correction, and using
 `register_GEAC.sh`.
 
 
