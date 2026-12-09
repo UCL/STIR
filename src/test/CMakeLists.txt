@@ -59,6 +59,7 @@ list (APPEND buildblock_simple_tests
         test_convert_array.cxx
 	test_IndexRange.cxx
 	test_coordinates.cxx
+	test_LORCoordinates.cxx
 	test_filename_functions.cxx
         test_KeyParser.cxx
 	test_VoxelsOnCartesianGrid.cxx

@@ -2,7 +2,7 @@
     Copyright (C) 2000 PARAPET partners
     Copyright (C) 2000-2005, Hammersmith Imanet Ltd
     Copyright (C) 2013, Kris Thielemans
-    Copyright (C) 2013, 2020, 2022, 2023, 2024 University College London
+    Copyright (C) 2013, 2020, 2022, 2023, 2024, 2026 University College London
     Copyright (C) 2018, University of Hull
     This file is part of STIR.
 
@@ -140,6 +140,14 @@ public:
   bool check_if_equal(const LORInAxialAndNoArcCorrSinogramCoordinates<T>& a,
                       const LORInAxialAndNoArcCorrSinogramCoordinates<T>& b,
                       const std::string& str = "");
+  template <class T>
+  bool check_if_equal(const LORInAxialAndSinogramCoordinates<T>& a,
+                      const LORInAxialAndSinogramCoordinates<T>& b,
+                      const std::string& str = "");
+  template <class T>
+  bool check_if_equal(const LORInCylinderCoordinates<T>& a, const LORInCylinderCoordinates<T>& b, const std::string& str = "");
+  template <class T>
+  bool check_if_equal(const LORAs2Points<T>& a, const LORAs2Points<T>& b, const std::string& str = "");
 
   // VC 6.0 needs definition of template members in the class def unfortunately.
   //! check equality by calling check_if_equal on real and imaginary parts
@@ -457,6 +465,47 @@ RunTests::check_if_equal(const LORInAxialAndNoArcCorrSinogramCoordinates<T>& a,
             && this->check_if_equal(a.z2(), b.z2(), str + ": z2") && this->check_if_equal(a.beta(), b.beta(), str + ": beta")
             && this->check_if_equal(a.phi(), b.phi(), str + ": phi")
             && this->check_if_equal(a.is_swapped(), b.is_swapped(), str + ": is_swapped");
+  if (!ok)
+    std::cerr << "\t(comparing " << a << " and " << b << ")\n";
+  return ok;
+}
+
+template <class T>
+bool
+RunTests::check_if_equal(const LORInAxialAndSinogramCoordinates<T>& a,
+                         const LORInAxialAndSinogramCoordinates<T>& b,
+                         const std::string& str)
+{
+  bool ok = this->check_if_equal(a.radius(), b.radius(), str + ": radius") && this->check_if_equal(a.z1(), b.z1(), str + ": z1")
+            && this->check_if_equal(a.z2(), b.z2(), str + ": z2") && this->check_if_equal(a.s(), b.s(), str + ": s")
+            && this->check_if_equal(a.phi(), b.phi(), str + ": phi")
+            && this->check_if_equal(a.is_swapped(), b.is_swapped(), str + ": is_swapped");
+  if (!ok)
+    std::cerr << "\t(comparing " << a << " and " << b << ")\n";
+  return ok;
+}
+template <class T>
+bool
+RunTests::check_if_equal(const LORInCylinderCoordinates<T>& a, const LORInCylinderCoordinates<T>& b, const std::string& str)
+{
+  // allow for (almost) 2 Pi diff in psi
+  bool ok = this->check_if_equal(a.radius(), b.radius(), str + ": radius")
+            && this->check_if_equal(a.p1().z(), b.p1().z(), str + ": z1")
+            && this->check_if_equal(a.p2().z(), b.p2().z(), str + ": z2")
+            && ((std::fabs(std::fabs(a.p1().psi() - b.p1().psi()) - 2 * _PI) < 0.001)
+                || this->check_if_equal(a.p1().psi(), b.p1().psi(), str + ": psi1"))
+            && ((std::fabs(std::fabs(a.p2().psi() - b.p2().psi()) - 2 * _PI) < 0.001)
+                || this->check_if_equal(a.p2().psi(), b.p2().psi(), str + ": psi2"))
+            && this->check_if_equal(a.is_swapped(), b.is_swapped(), str + ": is_swapped");
+  if (!ok)
+    std::cerr << "\t(comparing " << a << " and " << b << ")\n";
+  return ok;
+}
+template <class T>
+bool
+RunTests::check_if_equal(const LORAs2Points<T>& a, const LORAs2Points<T>& b, const std::string& str)
+{
+  bool ok = this->check_if_equal(a.p1(), b.p1(), str + ": p1") && this->check_if_equal(a.p2(), b.p2(), str + ": p2");
   if (!ok)
     std::cerr << "\t(comparing " << a << " and " << b << ")\n";
   return ok;
