@@ -26,6 +26,10 @@
 #include <iostream>
 #include "stir/stream.h"
 
+#ifdef STIR_ENABLE_EXPERIMENTAL
+#  include "stir_experimental/motion/RigidObject3DTransformation.h"
+#endif
+
 #include "petsird_helpers.h"
 #include "petsird_helpers/create.h"
 #include "petsird_helpers/geometry.h"
@@ -686,6 +690,9 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   // check (TODO make optional)
   if (true)
     {
+      std::vector<CartesianCoordinate3D<float>> stir_ADPs, stir_coords;
+      stir_ADPs.reserve(numberOfModules * numberOfElementsIndices);
+      stir_coords.reserve(numberOfModules * numberOfElementsIndices);
       for (uint32_t module = 0; module < numberOfModules; module++)
         {
           for (uint32_t elem = 0; elem < numberOfElementsIndices; elem++)
@@ -701,12 +708,51 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
               const DetectionPosition<> det_pos = (*petsird_to_stir)[expanded_detection_bin];
               // Warning: will crash for cylindrical
               const auto stir_coord = stir_scanner_sptr->get_coordinate_for_det_pos(det_pos);
+#ifndef STIR_ENABLE_EXPERIMENTAL
               if (norm(stir_coord - stir_ADP) > 1.)
                 {
                   std::cerr << "mod=" << module << " el=" << elem << stir_ADP << " vs " << stir_coord << '\n';
                 }
+#endif
+              stir_ADPs.push_back(stir_ADP);
+              stir_coords.push_back(stir_coord);
             }
         }
+#ifdef STIR_ENABLE_EXPERIMENTAL
+      RigidObject3DTransformation transformation;
+      if (RigidObject3DTransformation::find_closest_transformation(
+              transformation, stir_ADPs.begin(), stir_ADPs.end(), stir_coords.begin(), Quaternion<float>(1, 0, 0, 0))
+          == Succeeded::no)
+        {
+          warning("Could not find match"); // note: find_closest_transformation writes some more info
+          // return Succeeded::no;
+        }
+      {
+        auto stir_ADP_iter = stir_ADPs.begin();
+        auto stir_coord_iter = stir_coords.begin();
+        // while (stir_ADP_iter != stir_ADPs.end())
+        for (uint32_t module = 0; module < numberOfModules; module++)
+          {
+            for (uint32_t elem = 0; elem < numberOfElementsIndices; elem++)
+              {
+
+                const auto transformed_ADP = transformation.transform_point(*stir_ADP_iter);
+                if (norm(*stir_coord_iter - transformed_ADP) > 1.)
+                  {
+                    std::cerr << "mod=" << module << " el=" << elem << " org_ADP: " << *stir_ADP_iter
+                              << " trans: " << transformed_ADP << "stir: " << *stir_coord_iter << '\n';
+                  }
+                ++stir_coord_iter;
+                ++stir_ADP_iter;
+              }
+          }
+        const double RMSE
+            = RigidObject3DTransformation::RMSE(transformation, stir_ADPs.begin(), stir_ADPs.end(), stir_coords.begin());
+
+        std::cout << "\n\nResult for transformation from ADP to STIR:\n\t" << transformation;
+        std::cout << "\nRMSE (in mm) = " << RMSE << '\n';
+      }
+#endif
     }
 }
 
