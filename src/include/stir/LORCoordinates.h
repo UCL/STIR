@@ -84,7 +84,7 @@ private:
   void check_state() const
   {
     assert(0 <= _psi);
-    assert(_psi < static_cast<coordT>(2 * _PI));
+    assert(_psi < static_cast<coordT>(2 * _PI + .001));
   }
 
 public:
@@ -378,9 +378,9 @@ private:
   void check_state() const
   {
     assert(private_base_type::_radius > 0);
-    assert(_s > -private_base_type::_radius);
-    assert(_s < private_base_type::_radius);
-    assert(_phi < static_cast<coordT>(_PI));
+    assert(_s >= -private_base_type::_radius - .001);
+    assert(_s <= private_base_type::_radius + .001);
+    assert(_phi < static_cast<coordT>(_PI + .001));
     assert(_phi >= 0);
   }
 
@@ -436,7 +436,7 @@ public:
     check_state();
     return _swapped;
   }
-  bool is_swapped()
+  bool& is_swapped()
   {
     check_state();
     return _swapped;
@@ -521,9 +521,9 @@ public:
   void check_state() const
   {
     assert(private_base_type::_radius > 0);
-    assert(_beta >= static_cast<coordT>(-_PI / 2));
-    assert(_beta < static_cast<coordT>(_PI / 2));
-    assert(_phi < static_cast<coordT>(_PI));
+    assert(_beta >= static_cast<coordT>(-_PI / 2 - .001));
+    assert(_beta < static_cast<coordT>(_PI / 2 + .001));
+    assert(_phi < static_cast<coordT>(_PI + .001));
     assert(_phi >= 0);
   }
 
@@ -573,7 +573,7 @@ public:
     check_state();
     return _swapped;
   }
-  bool is_swapped()
+  bool& is_swapped()
   {
     check_state();
     return _swapped;

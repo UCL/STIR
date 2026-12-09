@@ -1,0 +1,182 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+  <title>Summary of changes in STIR release 6.6</title>
+</head>
+
+<body>
+  <h1>Summary of changes in STIR release 6.6</h1>
+
+
+  <h2>Overall summary</h2>
+
+    <p>
+      
+    </p>
+    <p>
+      This is a release with several major updates, including a new SPECT GPU projector,
+      
+      More detail is below.
+    </p>
+    <p>
+      Main code contributions were by Nikos Efthimiou (UMCG), Alan Osys (LSBU), Daniel Deidda (NPL), Kris Thielemans (UCL).
+      <br>
+      Overall overview and release management was by Kris Thielemans (UCL).
+    </p>
+
+    <h2>Patch release info</h2>
+    <ul>
+      <li>
+        6.6.0 released <br>
+        <a href="https://github.com/UCL/STIR/milestone/14">GitHub Milestone 6.6</a>
+      </li>
+    </ul>
+
+  <h2> Summary for end users (also to be read by developers)</h2>
+
+  <h3>Bug fixes</h3>
+  <ul>
+    <li>
+      fix LOR orientation in <code>LORInAxialAndNoArcCorrSinogramCoordinates</code> and
+      <code>LORInAxialSinogramCoordinates</code> for certain ranges of the angles.
+      This caused errors in TOF projection for blocks-on-cylindrical and generic scanners.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1800>PR #1800</a>.
+    </li>
+    <li>
+      fix multiply_crystal_factors for TOF (it probably crashed before). This affects
+      "randoms from singles" for TOF data.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1808>PR #1808</a>.
+    </li>
+    <li>
+      SAFIR list-mode parameter files: relative filenames are now relative to the directory of the parameter file,
+      as for Interfile headers. Previously, reading only worked when run from the directory of the parameter file.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
+    </li>
+    <li>
+      SAFIR list-mode parameter files: the <code>LOR randomization (Gaussian) sigma</code> now defaults to zero.
+      Previously, it was uninitialised when not in the parameter file, occasionally giving the error
+      that LOR randomisation needs a crystal map.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
+    </li>
+ </ul>
+
+  <h3>New functionality</h3>
+  <h4>General</h4>
+  <ul>
+    <li>
+      A new SPECT GPU projector is available for reconstruction of SPECT data including attenuation and collimator response. The implementation uses a rotating projector (i.e. filter, rotate the image and then project),
+      as suggested by 
+      <a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=552061">Jerold W. Wallis and Tom R. Miller, IEEE TMI 1997)</a>.
+      The STIR implementation uses adjoint interpolation. See the User's Guide for details.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1687>PR #1687</a>.
+    </li>
+  </ul>
+  <h3>Changed functionality</h3>
+  <ul>
+    <li>
+      GE HDF5 RDF9 TOF projection data are now preserved (previously, the TOF bins were collapsed to non-TOF).
+      Note that list-mode already kept TOF information.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1797>PR #1797</a>.
+    </li>
+    <li>
+      <code>Array::size_all()</code> no longer opens an OpenMP parallel region (introduced in STIR 6.2).
+      <code>size_all()</code> is called very often (e.g. by <code>is_contiguous()</code> and when copying an array), and with
+      many threads opening the parallel region cost much more than the loop itself. This slowed down for instance the
+      Parallelproj projectors and the CUDA priors.
+      <br>
+      See <a href=https://github.com/UCL/STIR/pull/1803>PR #1803</a>.
+    </li>
+  </ul>
+<!--
+  <h4>Changes to examples</h4>
+  <ul>
+    <li>
+      Changed <tt>examples/ROOT_files/ROOT_STIR_consistency/root_header_test_template.hroot</tt>
+      to use BlocksOnCylindrical geometry.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1746>PR #1746</a>.
+    </li>
+  </ul>
+  <!--
+  <h3>Changes to documentation</h3>
+  <ul>
+  </ul>
+  -->
+
+  <h3>Build system</h3>
+  <ul>
+    <li>
+      CMake 3.19 is now required. We recommend a much more recent version of CMake though.
+      <br>
+      parallelproj 1.x is no longer supported.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1798>PR #1798</a>.
+    </li>
+    <li>
+      STIR now supports <a href="https://github.com/KUL-recon-lab/libparallelproj/">libparallelproj</a> v3.0.
+      (The source interface is unchanged (new CUDA-stream parameters are optional), but the ABI has changed.)
+      v3.0 includes bug fixes, a faster TOF sinogram projector, and (optional) arbitrary TOF kernels via LUTs.
+      <br>
+      parallelproj 1.x is no longer supported.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1798>PR #1798</a>.
+    </li>
+  </ul>
+
+  <h3>Known problems</h3>
+  <p>See .
+  </p>
+
+
+<H2>What is new for developers (aside from what should be obvious from the above):</H2>
+
+  <h3>Changed functionality</h3>
+  <ul>
+    <li>
+     
+    </li>
+  </ul>
+
+  <h3>New Deprecations and renames</h3>
+  <ul>
+  
+    <li>
+    </li>
+  </ul>
+
+  <h3>Code improvements</h3>
+  <ul>
+    <li>
+      
+    </li>
+  </ul>
+
+  <h3>Test changes</h3>
+  <p>All new features and most code changes were accompanied by new tests.</p>
+  <ul>
+    <li>
+      <code>SPECTGPU is tested in test_PoissonLogLikelihoodWithLinearModelForMeanAndProjData_with_SPECTGPU and test_OSMAPOSL_spect_gpu.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1687>PR #1687</a>.
+    </li>
+    <li>
+      <code>test_SAFIRCListmodeInputFileFormat</code> reads SAFIR list-mode data via a parameter file in another directory.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1799>PR #1799</a>, fixing <a href=https://github.com/UCL/STIR/issues/1680>issue #1680</a>.
+    </li>
+    <li>
+      <code>test_SAFIRCListmodeInputFileFormat</code> checks that the LOR randomization sigma defaults to zero.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
+    </li>
+  </ul>
+</body>
+
+</html>

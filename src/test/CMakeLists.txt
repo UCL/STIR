@@ -27,6 +27,7 @@ set(${dir_SIMPLE_TEST_EXE_SOURCES}
 	test_ScatterSimulation.cxx
         test_ML_norm.cxx
 	test_proj_data_info_subsets_pet.cxx
+        test_SAFIRCListmodeInputFileFormat.cxx
 )
 
 set(${dir_SIMPLE_TEST_EXE_SOURCES_NO_REGISTRIES}
@@ -58,6 +59,7 @@ list (APPEND buildblock_simple_tests
         test_convert_array.cxx
 	test_IndexRange.cxx
 	test_coordinates.cxx
+	test_LORCoordinates.cxx
 	test_filename_functions.cxx
         test_KeyParser.cxx
 	test_VoxelsOnCartesianGrid.cxx
@@ -106,6 +108,10 @@ endforeach()
 ### i.e. those that need command line arguments
 
 if (BUILD_TESTING)
+
+if (SKIP_CUDA_TESTS)
+  set_tests_properties(test_cuda_utilities_from_cxx PROPERTIES DISABLED TRUE)
+endif()
 
 # Add test for test_proj_data_info_subsets_spect with arguments
 ADD_TEST(NAME test_proj_data_info_subsets_spect

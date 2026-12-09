@@ -35,9 +35,15 @@ multiply_crystal_factors_help(ProjData& proj_data,
                               const Array<2, float>& efficiencies,
                               float global_factor)
 {
-  // we will duplicate TOF sinograms, so need to divide with their number such that
-  // total remains preserved
-  global_factor /= proj_data.get_num_tof_poss();
+  // we will duplicate TOF sinograms, so need to divide with their fraction
+  const auto& scanner = *proj_data.get_proj_data_info().get_scanner_ptr();
+  if (scanner.is_tof_ready())
+    {
+      const float tof_bin_fraction = scanner.get_coincidence_window_width_in_ps()
+                                     / (scanner.get_size_of_timing_pos() * proj_data.get_proj_data_info().get_tof_mash_factor());
+
+      global_factor /= tof_bin_fraction;
+    }
 
   const auto non_tof_proj_data_info_sptr = std::dynamic_pointer_cast<TProjDataInfo>(proj_data_info.create_non_tof_clone());
   Bin bin;
@@ -113,6 +119,8 @@ multiply_crystal_factors_help(ProjData& proj_data,
               const Sinogram<float> tof_sinogram(sinogram, proj_data.get_proj_data_info_sptr(), SinogramIndices(bin));
               proj_data.set_sinogram(tof_sinogram);
             }
+          // reset to 0 to continue non-TOF loop
+          bin.timing_pos_num() = 0;
         }
     }
 }

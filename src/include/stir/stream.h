@@ -14,7 +14,7 @@
     Copyright (C) 2000 PARAPET partners
     Copyright (C) 2000-2009 Hammersmith Imanet Ltd
     Copyright (C) 2013 Kris Thielemans
-    Copyright (C) 2023, 2024 University College London
+    Copyright (C) 2023, 2024, 2026 University College London
 
     This file is part of STIR.
 
@@ -151,7 +151,7 @@ operator<<(std::ostream& out, const LORAs2Points<T>& lor)
 
   Output is of the form
   \verbatim
-  [z1=..., z2=..., phi=..., beta=..., is_swapped=...]
+  [z1=..., z2=..., phi=..., beta=..., radius=..., is_swapped=...]
   \endverbatim
 */
 template <class T>
@@ -159,8 +159,59 @@ inline std::ostream&
 operator<<(std::ostream& out, const LORInAxialAndNoArcCorrSinogramCoordinates<T>& lor)
 {
   return out << "[z1=" << lor.z1() << ", z2=" << lor.z2() << ", phi=" << lor.phi() << ", beta=" << lor.beta()
-             << ", is_swapped=" << lor.is_swapped() << "]";
+             << ", radius=" << lor.radius() << ", is_swapped=" << lor.is_swapped() << "]";
 }
+
+/*!
+  \brief Outputs a LORInAxialAndSinogramCoordinates to a stream.
+  \ingroup LOR
+
+  Output is of the form
+  \verbatim
+  [z1=..., z2=..., phi=..., s=..., radius=..., is_swapped=...]
+  \endverbatim
+*/
+template <class T>
+inline std::ostream&
+operator<<(std::ostream& out, const LORInAxialAndSinogramCoordinates<T>& lor)
+{
+  return out << "[z1=" << lor.z1() << ", z2=" << lor.z2() << ", phi=" << lor.phi() << ", s=" << lor.s()
+             << ", radius=" << lor.radius() << ", is_swapped=" << lor.is_swapped() << "]";
+}
+
+/*!
+  \brief Outputs a PointOnCylinder to a stream.
+  \ingroup LOR
+
+  Output is of the form
+  \verbatim
+  [z=..., psi=...]
+  \endverbatim
+*/
+template <class T>
+inline std::ostream&
+operator<<(std::ostream& out, const PointOnCylinder<T>& p)
+{
+  return out << "[z=" << p.z() << ", psi=" << p.psi() << "]";
+}
+
+/*!
+  \brief Outputs a LORInCylinderCoordinates to a stream.
+  \ingroup LOR
+
+  Output is of the form
+  \verbatim
+  [p1=..., p2=..., radius=..., is_swapped=...]
+  \endverbatim
+*/
+template <class T>
+inline std::ostream&
+operator<<(std::ostream& out, const LORInCylinderCoordinates<T>& lor)
+{
+  return out << "[p1=" << lor.p1() << ", p2=" << lor.p2() << ", radius=" << lor.radius() << ", is_swapped=" << lor.is_swapped()
+             << "]";
+}
+
 /*!
   \brief Inputs a vector from a stream.
 

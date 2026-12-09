@@ -5,7 +5,7 @@
 # See STIR/LICENSE.txt for details
 
 # cmake file for building STIR. See the STIR User's Guide and http://www.cmake.org.
-cmake_minimum_required(VERSION 3.14.0)
+cmake_minimum_required(VERSION 3.19.0)
 
 # enable ccache https://ccache.samba.org/
 find_program(CCACHE_PROGRAM ccache)
@@ -61,9 +61,9 @@ ENDIF()
 
 ####### Set Version number etc
 set(VERSION_MAJOR   6)
-set(VERSION_MINOR   5)
+set(VERSION_MINOR   6)
 set(VERSION_PATCH   0)
-set(VERSION   060500) # only used in STIRConfig.h.in and swig/CMakeLists.txt
+set(VERSION   060600) # only used in STIRConfig.h.in and swig/CMakeLists.txt
 
 set(STIR_VERSION
   ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH})
@@ -259,12 +259,9 @@ endif()
 
 # Parallelproj
 if(NOT DISABLE_Parallelproj_PROJECTOR)
-    find_package(parallelproj CONFIG)
+    find_package(parallelproj 2...3 CONFIG)
     if (parallelproj_FOUND)
       set(STIR_WITH_Parallelproj_PROJECTOR ON)
-      if (PARALLELPROJ_VERSION VERSION_LESS 2.0)
-        message(WARNING "Found parallelproj ${parallelproj_VERSION}. This will not be supported anymore in the near future.")        
-      endif()
       if (PARALLELPROJ_CUDA)
         message(STATUS "Found parallelproj ${parallelproj_VERSION} (will use its CUDA support)")
         set(parallelproj_built_with_CUDA ON)
@@ -405,7 +402,8 @@ install(
 
 # install examples
 # note that location needs to be consistent with get_STIR_examples_dir()
-# Note: Same files in examples/python will also be installed in PYTHON_DEST
+# Note: Some files in examples/python will also be installed in PYTHON_DEST
+# TODO: this installs far too much when you've actually run any examples.
 install(
   DIRECTORY
     examples
@@ -417,7 +415,9 @@ install(
     PATTERN my_* EXCLUDE
     PATTERN *~  EXCLUDE
     PATTERN *.bak EXCLUDE
-    PATTERN  *.log EXCLUDE
+    PATTERN *.log EXCLUDE
+    PATTERN output EXCLUDE
+    PATTERN __pycache__ EXCLUDE
 )
 
 # install documentation

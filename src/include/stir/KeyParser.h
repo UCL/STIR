@@ -154,6 +154,10 @@ public:
   your results, it is somewhat dangerous to copy a KeyParser object. That is, its
   keymap will still point to the same variables.
 
+  \warning parse() only sets the variables for keywords that are present in the input.
+  Other variables are not modified (and are therefore not reset to any default value).
+  Callers have to initialise them before parsing, see also ParsingObject::set_defaults().
+
   \todo add checking functions in the map, as in
    \code add_key("my key",&my_value, check_positive); \endcode
   \todo add facilities for checking (while parsing) if a keyword was present before the current one

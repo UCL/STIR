@@ -48,6 +48,8 @@ ADD_REPR(stir::LORInAxialAndNoArcCorrSinogramCoordinates, %arg(*$self))
 %template(LORInAxialAndNoArcCorrSinogramCoordinates) stir::LORInAxialAndNoArcCorrSinogramCoordinates<float>;
 ADD_REPR(stir::LORAs2Points, %arg(*$self))
 %template(LORAs2Points) stir::LORAs2Points<float>;
+ADD_REPR(stir::LORInAxialAndSinogramCoordinates, %arg(*$self))
 %template(LORInAxialAndSinogramCoordinates) stir::LORInAxialAndSinogramCoordinates<float>;
 %template(PointOnCylinder) stir::PointOnCylinder<float>;
+ADD_REPR(stir::LORInCylinderCoordinates, %arg(*$self))
 %template(LORInCylinderCoordinates) stir::LORInCylinderCoordinates<float>;

@@ -5,7 +5,6 @@
   \file
   \ingroup LOR
   \brief Implementations for LORCoordinates.h
-  \warning This is all preliminary and likely to change.
   \author Kris Thielemans
   \author Parisa Khateri
 
@@ -13,7 +12,7 @@
 /*
     Copyright (C) 2004- 2013, Hammersmith Imanet Ltd
     Copyright 2017 ETH Zurich, Institute of Particle Physics and Astrophysics
-    Copyright (C) 2018, University College London
+    Copyright (C) 2018, 2026 University College London
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -156,31 +155,47 @@ static inline void
 get_sino_coords(
     coordT& _z1, coordT& _z2, coordT& _phi, coordT& _beta, bool& _swapped, const LORInCylinderCoordinates<coordT>& cyl_coords)
 {
-  _beta = to_0_2pi((cyl_coords.p1().psi() - cyl_coords.p2().psi() + static_cast<coordT>(_PI)) / 2);
-  if (_beta > _PI)
+  constexpr coordT pi{ static_cast<coordT>(_PI) };
+  constexpr coordT pi_2{ static_cast<coordT>(_PI / 2) };
+  _beta = to_0_2pi((cyl_coords.p1().psi() - cyl_coords.p2().psi() + pi) / 2);
+  if (_beta > pi)
     _beta -= static_cast<coordT>(2 * _PI);
-  _phi = to_0_2pi((cyl_coords.p1().psi() + cyl_coords.p2().psi() - static_cast<coordT>(_PI)) / 2);
+  _phi = to_0_2pi((cyl_coords.p1().psi() + cyl_coords.p2().psi() - pi) / 2);
 
   /* beta is now between -Pi and Pi, phi between 0 and 2Pi
      Now bring into standard range and set z accordingly */
-  if (_phi < static_cast<coordT>(_PI))
+  if (_phi < pi)
     {
-      if (_beta >= static_cast<coordT>(_PI) / 2)
+      if (_beta > pi_2)
         {
-          _beta = static_cast<coordT>(_PI) - _beta;
+          _beta = pi - _beta;
           _z2 = cyl_coords.p1().z();
           _z1 = cyl_coords.p2().z();
           _swapped = true;
         }
-      else if (_beta < -static_cast<coordT>(_PI) / 2)
+      else if (_beta < -pi_2)
         {
-          _beta = -static_cast<coordT>(_PI) - _beta;
+          _beta = -pi - _beta;
           _z2 = cyl_coords.p1().z();
           _z1 = cyl_coords.p2().z();
-          _swapped = false;
+          _swapped = true;
+        }
+      else if (_beta == pi_2)
+        {
+          if (cyl_coords.p1().z() <= cyl_coords.p2().z())
+            {
+              _z1 = cyl_coords.p1().z();
+              _z2 = cyl_coords.p2().z();
+              _swapped = false;
+            }
+          else
+            {
+              _z2 = cyl_coords.p1().z();
+              _z1 = cyl_coords.p2().z();
+              _swapped = true;
+            }
         }
       else
-
         {
           _z1 = cyl_coords.p1().z();
           _z2 = cyl_coords.p2().z();
@@ -189,21 +204,21 @@ get_sino_coords(
     }
   else
     {
-      _phi -= static_cast<coordT>(_PI);
+      _phi -= pi;
       assert(_phi >= 0);
-      if (_beta >= static_cast<coordT>(_PI) / 2)
+      if (_beta >= pi_2)
         {
-          _beta -= static_cast<coordT>(_PI);
+          _beta -= pi;
           _z1 = cyl_coords.p1().z();
           _z2 = cyl_coords.p2().z();
           _swapped = false;
         }
-      else if (_beta < -static_cast<coordT>(_PI) / 2)
+      else if (_beta < -pi_2)
         {
-          _beta += static_cast<coordT>(_PI);
+          _beta += pi;
           _z1 = cyl_coords.p1().z();
           _z2 = cyl_coords.p2().z();
-          _swapped = true;
+          _swapped = false;
         }
       else
         {
@@ -212,11 +227,18 @@ get_sino_coords(
           _z1 = cyl_coords.p2().z();
           _swapped = true;
         }
+      // corner case
+      if (_beta == -pi_2 && _z2 > _z1)
+        {
+          std::swap(_z1, _z2);
+          _swapped = !_swapped;
+        }
     }
-  assert(_phi >= 0);
-  assert(_phi <= _PI);
-  assert(_beta >= -_PI / 2);
-  assert(_beta <= _PI / 2);
+  // check allowing for numerical errors
+  assert(_phi >= 0 - .001);
+  assert(_phi <= pi + .001);
+  assert(_beta >= -pi_2 - .001);
+  assert(_beta <= pi_2 + .001);
 }
 
 template <class coordT>
