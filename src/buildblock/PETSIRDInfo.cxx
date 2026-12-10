@@ -477,6 +477,18 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
 
   forced_geometry = "BlocksOnCylindrical";
   // TODO need to check on blocks spacing, so for now, never use cylindrical
+
+  const auto num_rings{ unique_dim_values[rotation_axis].size() * unique_elements_horizontal_values.size() };
+  // const float ring_distance { element_horizontal_spacing[0] };
+  // compute an average ring-distance. This will (only) be used by STIR to set z-voxel-size.
+  auto min_ = [](const auto& c) -> float { return *std::min_element(c.begin(), c.end()); };
+  auto max_ = [](const auto& c) -> float { return *std::max_element(c.begin(), c.end()); };
+
+  const float min_z{ min_(unique_dim_values[rotation_axis]) + min_(unique_elements_horizontal_values) };
+  const float max_z{ max_(unique_dim_values[rotation_axis]) + max_(unique_elements_horizontal_values) };
+  // TODO cope with 1 ring
+  assert(num_rings > 1);
+  const float ring_distance{ (max_z - min_z) / (num_rings - 1) };
   if (false) // std::abs(expected_circle_area - polygon_area) / expected_circle_area < 0.02f || forced_geometry == "cylindrical")
              // // This is the NeuroLF ratio.
     {
@@ -489,16 +501,15 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       std::string("PETSIRD_defined_scanner"),
                       /* num dets per ring */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()),
-                      unique_dim_values[rotation_axis].size() * unique_elements_horizontal_values.size() /* num of rings */,
+                      num_rings,
                       /* number of non arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* number of maximum arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* inner ring radius */
                       radius,
-                      /* doi */ average_doi, // average_doi,
-                      /* ring spacing */
-                      element_horizontal_spacing[0], //* 10.f,
+                      average_doi,
+                      ring_distance,
                       // bin_size_v
                       radius < 140 ? element_vertical_spacing[0] / 2 : element_vertical_spacing[0], // * 10.f,, // * 10.f,
                       intrinsic_tilt,
@@ -535,16 +546,15 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       std::string("PETSIRD_defined_scanner"),
                       /* num dets per ring */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()),
-                      unique_dim_values[rotation_axis].size() * unique_elements_horizontal_values.size() /* num of rings */,
+                      num_rings,
                       /* number of non arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* number of maximum arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* inner ring radius */
                       radius,
-                      /* doi */ average_doi,
-                      /* ring spacing */
-                      element_horizontal_spacing[0], //* 10.f,
+                      average_doi,
+                      ring_distance,
                       // bin_size_v
                       radius < 140 ? element_vertical_spacing[0] / 2 : element_vertical_spacing[0], // * 10.f,
                       intrinsic_tilt,
