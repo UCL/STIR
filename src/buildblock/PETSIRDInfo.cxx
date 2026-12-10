@@ -641,7 +641,11 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
 
             const uint32_t axial_in_block = elem % axial_crys;
             const uint32_t tmp = elem / axial_crys;
-            const uint32_t trans_in_block = tmp % trans_crys;
+            uint32_t trans_in_block = (tmp % trans_crys);
+#if 0
+            // this version is necessary for the output of petsird_generator
+            trans_in_block = trans_crys - 1 - trans_in_block;
+#endif
             const uint32_t radial = tmp / trans_crys;
 
             tang_pos = tang_mod * trans_crys + trans_in_block;
