@@ -255,14 +255,6 @@ if(NOT DISABLE_STIR_LOCAL)
   endif()
 endif()
 
-# Include the experimental code
-if (STIR_ENABLE_EXPERIMENTAL)
-  # append any headers there
-  find_all_header_files(ALL_HEADERS ALL_INLINES ALL_TXXS "${INCLUDE_DIR}/stir_experimental")
-  # add the sub-dir
-  ADD_SUBDIRECTORY(${CMAKE_SOURCE_DIR}/src/experimental)
-endif()
-
 # create an object library with all the "registries"
 # Warning: dependencies for object libraries are not transitive!
 add_library(stir_registries OBJECT ${STIR_REGISTRIES})
@@ -294,6 +286,13 @@ foreach(STIR_DIR ${STIR_DIRS} ${STIR_TEST_DIRS})
 #        INCLUDE(${STIR_DIR}/lib.cmake)
 endforeach(STIR_DIR)
 
+# Include the experimental code
+if (STIR_ENABLE_EXPERIMENTAL)
+  # append any headers there
+  find_all_header_files(ALL_HEADERS ALL_INLINES ALL_TXXS "${INCLUDE_DIR}/stir_experimental")
+  # add the sub-dir
+  ADD_SUBDIRECTORY(${CMAKE_SOURCE_DIR}/src/experimental)
+endif()
 
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/src/config/ DESTINATION ${STIR_CONFIG_DIR}
                 FILES_MATCHING PATTERN "*.json")

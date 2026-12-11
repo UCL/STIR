@@ -131,7 +131,7 @@ namespace vector_utils
 inline bool
 get_spacing_uniform(std::vector<float>& spacing, const std::set<float>& unsorted_block_poss, double epsilon = 1e-4)
 {
-  std::vector<float> sorted_z(unsorted_block_poss.begin(), unsorted_block_poss.end());
+  std::vector<float> sorted_z(unsorted_block_poss.begin(), unsorted_block_poss.end()); // TODO there is no sort here
   for (size_t i = 1; i < sorted_z.size(); ++i)
     {
       spacing.push_back(std::abs(sorted_z[i] - sorted_z[i - 1]));

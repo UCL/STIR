@@ -17,8 +17,18 @@
 #include "stir/PETSIRDInfo.h"
 #include "stir/detail/PETSIRDInfo_helpers.h"
 
+#include "stir/round.h"
+#include "stir/info.h"
 #include "stir/warning.h"
 #include "stir/format.h"
+
+// TODO remove
+#include <iostream>
+#include "stir/stream.h"
+
+#ifdef STIR_ENABLE_EXPERIMENTAL
+#  include "stir_experimental/motion/RigidObject3DTransformation.h"
+#endif
 
 #include "petsird_helpers.h"
 #include "petsird_helpers/create.h"
@@ -26,26 +36,36 @@
 
 #include "petsird/binary/protocols.h"
 #include "petsird/hdf5/protocols.h"
+#include <cmath>
+#include <array>
 
 START_NAMESPACE_STIR
 
-/*!
-  \brief Infer scanner blocks and rotation axis from PETSIRD replicated modules.
-  \param unique_dim1_values Output set of unique translations along X.
-  \param unique_dim2_values Output set of unique translations along Y.
-  \param unique_dim3_values Output set of unique translations along Z.
-  \param replicated_module_list PETSIRD replicated detector modules.
-  \return Index of rotation axis (0=x, 1=y, 2=z) or -1 if not found.
+template <class A, class B>
+static float
+dot(const A& a, const B& b)
+{
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
 
-  \details
-  - Extracts translation components into the provided sets.
-  - Uses skew-symmetric part of rotation matrices to infer axis direction.
-  - Emits warnings for mixed-axis rotations or inconsistencies.
-*/
-int
+template <typename T>
+static float
+my_norm(const T& a)
+{
+  // can't use xt::linalg::norm yet because of linking error with blas/lapack
+  return std::sqrt(dot(a, a)); // xt::linalg::norm(a) };
+}
+
+using xt::linalg::cross;
+
+void
 PETSIRDInfo::figure_out_scanner_blocks_and_rotation_axis(std::set<float>& unique_dim1_values,
                                                          std::set<float>& unique_dim2_values,
-                                                         std::set<float>& unique_dim3_values)
+                                                         std::set<float>& unique_dim3_values,
+                                                         float& radius,
+                                                         int& radius_index,
+                                                         int& rotation_axis)
+
 {
   auto insertTranslations = [&](const petsird::RigidTransformation& trans) {
     unique_dim1_values.insert(trans.matrix.at(0, 3));
@@ -66,10 +86,9 @@ PETSIRDInfo::figure_out_scanner_blocks_and_rotation_axis(std::set<float>& unique
   std::array<std::array<float, 3>, 3> skew;
   int detected_axis = -1;
 
-  std::vector<petsird::ReplicatedDetectorModule> replicated_module_list
-      = get_petsird_scanner_info().scanner_geometry.replicated_modules;
-  for (const auto& module : replicated_module_list)
-    for (const auto& mod_trans : module.transforms)
+  const auto& replicated_module_list = get_petsird_scanner_info().scanner_geometry.replicated_modules;
+  for (const auto& rep_module : replicated_module_list)
+    for (const auto& mod_trans : rep_module.transforms)
       {
         insertTranslations(mod_trans);
         matrix::Mat3 R = extractRotationMatrix(mod_trans);
@@ -84,8 +103,8 @@ PETSIRDInfo::figure_out_scanner_blocks_and_rotation_axis(std::set<float>& unique
                 if (current_axis != -1)
                   {
                     warning("Rotation involves multiple axis components. Possibly non-pure rotation.");
-                    current_axis = -2; // Sentinel for mixed axes
-                    return -1;
+                    rotation_axis = -1; // Sentinel for mixed axes
+                    return;
                   }
                 current_axis = i;
               }
@@ -100,30 +119,72 @@ PETSIRDInfo::figure_out_scanner_blocks_and_rotation_axis(std::set<float>& unique
           }
       }
   info(format("Rotation axis of blocks inferred as axis index {}", detected_axis));
-  return detected_axis;
+
+  rotation_axis = detected_axis;
+
+  for (const auto& rep_module : replicated_module_list)
+    {
+      std::vector<petsird::Coordinate> mod_ADPs;
+      this->centre = petsird::Coordinate({ 0.F, 0.F, 0.F });
+      const auto num_modules{ rep_module.transforms.size() };
+      mod_ADPs.reserve(num_modules);
+      axis_direction.c[rotation_axis] = 1.F;
+      for (const auto& mod_trans : rep_module.transforms)
+        {
+          const auto ADP{ petsird_helpers::geometry::mult_transforms_coord({ mod_trans }, { { 0.F, 0.F, 0.F } }) };
+          mod_ADPs.push_back(ADP);
+          centre.c += ADP.c;
+        }
+      centre.c = centre.c / static_cast<float>(num_modules);
+      info(format("Centre at ({},{},{})", centre.c[0], centre.c[1], centre.c[2]));
+
+      axial_poss.clear();
+      angles.clear();
+      petsird::Coordinate first_projection;
+      bool first = true;
+      for (auto ADP : mod_ADPs)
+        {
+          ADP.c -= centre.c;
+          // info(format("ADP at ({},{},{})", ADP.c[0], ADP.c[1], ADP.c[2]));
+          // find distance along scanner axis (from the centre)
+          const float axial_pos{ dot(ADP.c, axis_direction.c) };
+          axial_poss.push_back(axial_pos);
+          // project ADP onto the scanner axis
+          const auto projection{ ADP.c - axial_pos * axis_direction.c };
+
+          if (first)
+            {
+              first = false;
+              first_projection.c = projection;
+              first_direction.c = first_projection.c / my_norm(first_projection.c);
+              second_direction.c = cross(first_direction.c, axis_direction.c);
+            }
+          float angle{ std::atan2(dot(ADP.c, second_direction.c), dot(ADP.c, first_direction.c)) };
+          if (angle < 0)
+            angle += static_cast<float>(2 * _PI);
+          angles.push_back(stir::round(1000.F * angle) / 1000.F);
+
+          const float current{ my_norm(projection) };
+          if (radius == 0.0f)
+            {
+              radius_index = 0;
+              radius = current;
+            }
+          else if (std::abs(current - radius) > 1.f)
+            {
+              radius_index = -1;
+              warning(format("Mixed radii detected {} vs {}. Consider checking for misaligned modules.", radius, current));
+            }
+        }
+      // std::cerr << "\nANGLES: " << angles;
+      // std::cerr << "\nAxial poss: " << axial_poss;
+    }
 }
 
-/*!
-  \brief Determine block element translations and radius.
-  \param unique_dim1_values Output set of element translations along X.
-  \param unique_dim2_values Output set of element translations along Y.
-  \param unique_dim3_values Output set of element translations along Z.
-  \param radius Output inferred radius (positive component orthogonal to rotation axis).
-  \param radius_index Output index of the axis containing the radius component.
-  \param rotation_axis Known rotation axis (0=x, 1=y, 2=z).
-  \param replicated_module_list PETSIRD replicated detector modules.
-
-  \details
-  - Scans element-level transforms to infer radius and collect translations.
-  - Emits warnings if mixed radii are detected.
-*/
 void
 PETSIRDInfo::figure_out_block_element_transformations(std::set<float>& unique_dim1_values,
                                                       std::set<float>& unique_dim2_values,
-                                                      std::set<float>& unique_dim3_values,
-                                                      float& radius,
-                                                      int& radius_index,
-                                                      const int rotation_axis)
+                                                      std::set<float>& unique_dim3_values)
 {
   auto insert_translation = [&](const petsird::RigidTransformation& trans) {
     unique_dim1_values.insert(trans.matrix.at(0, 3));
@@ -131,40 +192,10 @@ PETSIRDInfo::figure_out_block_element_transformations(std::set<float>& unique_di
     unique_dim3_values.insert(trans.matrix.at(2, 3));
   };
 
-  auto detect_radius = [&](const petsird::RigidTransformation& trans) -> bool {
-    for (int i = 0; i < 3; ++i)
-      {
-        if (i == rotation_axis)
-          continue;
-        float candidate = trans.matrix.at(i, 3);
-        if (candidate > 0.0f)
-          {
-            radius = candidate;
-            radius_index = i;
-            return true;
-          }
-      }
-    return false;
-  };
-
-  for (const auto& module : get_petsird_scanner_info().scanner_geometry.replicated_modules)
+  for (const auto& rep_module : get_petsird_scanner_info().scanner_geometry.replicated_modules)
     {
-      for (const auto& el_trans : module.object.detecting_elements.transforms)
+      for (const auto& el_trans : rep_module.object.detecting_elements.transforms)
         {
-          if (radius == 0.0f)
-            {
-              if (!detect_radius(el_trans))
-                {
-                  error("Unable to determine radius from translation components.");
-                }
-            }
-          else
-            {
-              float current = el_trans.matrix.at(radius_index, 3);
-              if (std::abs(current - radius) > 1e-4f)
-                warning("Mixed radii detected. Consider checking for misaligned modules.");
-            }
-
           insert_translation(el_trans);
         }
     }
@@ -174,19 +205,10 @@ void
 PETSIRDInfo::figure_out_block_angles(std::set<float>& unique_angle_modules, const int rot_axis)
 {
 
-  for (const auto& module : get_petsird_scanner_info().scanner_geometry.replicated_modules)
-    for (const auto& transform : module.transforms)
-      {
-        if (rot_axis == 0)
-          unique_angle_modules.insert(
-              std::fabs(int(1000.F * std::atan2(transform.matrix.at(1, 0), transform.matrix.at(2, 0))) / 1000.F));
-        else if (rot_axis == 1)
-          unique_angle_modules.insert(
-              std::fabs(int(1000.F * std::atan2(transform.matrix.at(2, 0), transform.matrix.at(0, 0))) / 1000.F));
-        else if (rot_axis == 2)
-          unique_angle_modules.insert(
-              std::fabs(int(1000.F * std::atan2(transform.matrix.at(1, 0), transform.matrix.at(0, 0))) / 1000.F));
-      }
+  for (const auto angle : this->angles)
+    {
+      unique_angle_modules.insert(angle);
+    }
 }
 
 PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::string scanner_geometry)
@@ -203,36 +225,19 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     error("PETSIRDInfo: scanner_geometry.replicated_modules is empty.");
 
   if (geom.replicated_modules[0].transforms.empty())
-    warning("PETSIRDInfo: replicated_modules[0].transforms is empty (rotation/angles may be unreliable).");
+    error("PETSIRDInfo: replicated_modules[0].transforms is empty.");
 
   if (geom.replicated_modules[0].object.detecting_elements.transforms.empty())
     error("PETSIRDInfo: detecting_elements.transforms is empty (cannot infer element spacing/radius).");
 
-  //! TODO: Determine the DOI based on material
-  float average_doi = 0.0;
-  if (get_petsird_scanner_info().bulk_materials.size() > 0)
-    {
-      const std::string& material = get_petsird_scanner_info().bulk_materials[0].name;
-      if (material.size() > 0)
-        average_doi = (material == "BGO") ? 5.0f : (material == "LSO" || material == "LYSO") ? 7.0f : 0.0f;
-    }
-
-  type_of_module = get_petsird_scanner_info().scanner_geometry.replicated_modules.size() - 1;
+  petsird::TypeOfModule type_of_module = get_petsird_scanner_info().scanner_geometry.replicated_modules.size() - 1;
   if (type_of_module > 0)
     {
       error("Multiple types of PETSIRD modules are not supported. Abort.");
     }
 
-  module_pair = petsird::TypeOfModulePair{ type_of_module, type_of_module };
-
   const auto& tof_bin_edges = get_petsird_scanner_info().tof_bin_edges[type_of_module][type_of_module];
   info(format("Num. of TOF bins in PETSIRD {}", tof_bin_edges.NumberOfBins()));
-  if (tof_bin_edges.NumberOfBins() > 1)
-    {
-      info(format(
-          "Since the PETSIRD file has TOF information, STIR will force cylindrical geometry, as long as other things checkout."));
-      forced_geometry = "cylindrical";
-    }
 
   std::set<float> unique_tof_values;
   vector_utils::find_unique_values_2D(unique_tof_values, get_petsird_scanner_info().tof_resolution);
@@ -241,34 +246,117 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
   //! TODO: Supports only single type of module
   numberOfElementsIndices
       = get_petsird_scanner_info().scanner_geometry.replicated_modules[0].object.detecting_elements.NumberOfObjects();
-  std::set<float> unique_dim1_values, unique_dim2_values, unique_dim3_values;
+  std::array<std::set<float>, 3> unique_dim_values;
   std::set<float> unique_tof_resolutions;
 
-  const int rotation_axis
-      = figure_out_scanner_blocks_and_rotation_axis(unique_dim1_values, unique_dim2_values, unique_dim3_values);
+  int rotation_axis = -1;
+  float radius = 0.f;
+  int radius_indx = -1;
+  figure_out_scanner_blocks_and_rotation_axis(
+      unique_dim_values[0], unique_dim_values[1], unique_dim_values[2], radius, radius_indx, rotation_axis);
+#if 1 // TODO remove
+  {
+    std::cout << "\nmodule unique locations";
+    std::cout << "\ndim1: ";
+    for (auto f : unique_dim_values[0])
+      std::cout << f << ", ";
+    std::cout << "\ndim2: ";
+    for (auto f : unique_dim_values[1])
+      std::cout << f << ", ";
+    std::cout << "\ndim3: ";
+    for (auto f : unique_dim_values[2])
+      std::cout << f << ", ";
+    std::cout << "\n";
+  }
+#endif
   if (rotation_axis == -1)
     is_cylindrical = false;
 
-  const std::set<float>& main_axis = vector_utils::get_largest_vector(unique_dim1_values, unique_dim2_values, unique_dim3_values);
+  petsird::ExpandedDetectionBin expanded_detection_bin{ 0, 0, 0 }; // Check the first element of the first module
+  auto ADP = petsird_helpers::geometry::get_ADP(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
 
-  int num_transaxial_blocks = numberOfModules / main_axis.size();
-  info(format("I deduce that the scanner has {} transaxial number of blocks", num_transaxial_blocks));
+  // find intrinsic tilt
+  float intrinsic_tilt = 0.f;
+  if (rotation_axis == 2)
+    intrinsic_tilt = std::atan2(ADP.c[0], -ADP.c[1]); // zero at x=0, y=-1
+  else
+    warning("Rotation axis is not along z. Intrinsic tilt not set.");
 
-  float radius = 0;
-  int radius_indx = -1;
+  // find DOI
+  float average_doi = 0.0;
+  {
+    auto box = petsird_helpers::geometry::get_detecting_box(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
+    petsird::Coordinate front{ { 0.F, 0.F, 0.F } };
+    petsird::Coordinate back{ { 0.F, 0.F, 0.F } };
+    for (int i = 0; i < 4; ++i)
+      {
+        front.c += box.corners[i].c;
+        back.c += box.corners[i + 4].c;
+      }
+    front.c /= 4.F;
+    back.c /= 4.F;
 
-  std::set<float> unique_elements_dim1_values, unique_elements_dim2_values, unique_elements_dim3_values;
-  figure_out_block_element_transformations(
-      unique_elements_dim1_values, unique_elements_dim2_values, unique_elements_dim3_values, radius, radius_indx, rotation_axis);
+    const auto axis = back.c - front.c;
+    const float crystal_length = my_norm(axis);
+    if (crystal_length <= 0.F)
+      error("PETSIRDInfo: Crystal has zero length.");
+
+    const auto outward = axis / crystal_length;
+    average_doi = dot(ADP.c - front.c, outward);
+  }
+
+  //! Determine the DOI based on material's typical values, if ADP was not helpful.
+  if (average_doi == 0) // For older PETSIRD versions
+    {
+      warning("PETSIRDInfo was not able to deduce the average DOI. We will try to set some values based on the material of the "
+              "module, if it exists (BGO, LSO and LYSO).");
+      if (get_petsird_scanner_info().bulk_materials.size() > 0)
+        {
+          const std::string& material = get_petsird_scanner_info().bulk_materials[0].name;
+          if (material.size() > 0)
+            {
+              average_doi = (material == "BGO") ? 5.0f : (material == "LSO" || material == "LYSO") ? 7.0f : 0.0f;
+              if (average_doi == 0)
+                warning(format("The material ({}) in the PETSIRD file is not in the recognized list (BGO, LSO, LYSO)", material));
+            }
+          else
+            warning("The module material has not been set. The average DOI is set to zero!");
+        }
+    }
+
+  info(format("Average depth of interaction is : {}", average_doi));
+  // Convert the detected radius to the inner radius
+  radius -= average_doi;
+  info(format("(Inner) radius: {}", radius));
 
   std::set<float> unique_angle_modules;
   figure_out_block_angles(unique_angle_modules, rotation_axis);
 
+  int num_transaxial_blocks = unique_angle_modules.size();
+  info(format("I deduce that the scanner has {} transaxial number of blocks", num_transaxial_blocks));
+
+  std::set<float> unique_elements_dim1_values, unique_elements_dim2_values, unique_elements_dim3_values;
+  figure_out_block_element_transformations(unique_elements_dim1_values, unique_elements_dim2_values, unique_elements_dim3_values);
+
+#if 1 // TODO remove
+  {
+    std::cout << "\nelement within module unique locations";
+    std::cout << "\ndim1: ";
+    for (auto f : unique_elements_dim1_values)
+      std::cout << f << ", ";
+    std::cout << "\ndim2: ";
+    for (auto f : unique_elements_dim2_values)
+      std::cout << f << ", ";
+    std::cout << "\ndim3: ";
+    for (auto f : unique_elements_dim3_values)
+      std::cout << f << ", ";
+    std::cout << "\n";
+  }
+#endif
   std::vector<float> block_angular_spacing;
-  if (!vector_utils::get_spacing_uniform(
-          block_angular_spacing, unique_angle_modules, 1e-2)) /// epsilon * 10000) // relax epsilon here
+  if (!vector_utils::get_spacing_uniform(block_angular_spacing, unique_angle_modules, 1e-2))
     {
-      is_cylindrical = false;
+      is_generic_geometry = true;
     }
 
   std::size_t group2 = 0, group3 = 0;
@@ -279,16 +367,14 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       {
         for (uint32_t elem = 0; elem < numberOfElementsIndices; elem++)
           {
-            petsird::ExpandedDetectionBin expanded_detection_bin{ module, elem, 1 };
-            auto box_shape = petsird_helpers::geometry::get_detecting_box(
-                get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
+            petsird::ExpandedDetectionBin expanded_detection_bin{ module, elem, 0 };
+            auto ADP = petsird_helpers::geometry::get_ADP(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
             CartesianCoordinate3D<float> mean_coord;
-            for (auto& corner : box_shape.corners)
-              { // if STIR (z,y,x) -> PETSIRD (-y, -x, z) pheraps  the order below needs to be changed
-                mean_coord.x() = +corner.c[0] / box_shape.corners.size();
-                mean_coord.y() = +corner.c[1] / box_shape.corners.size();
-                mean_coord.z() = +corner.c[2] / box_shape.corners.size();
-              }
+            { // if STIR (z,y,x) -> PETSIRD (-y, -x, z) pheraps  the order below needs to be changed
+              mean_coord.x() = +ADP.c[0];
+              mean_coord.y() = +ADP.c[1];
+              mean_coord.z() = +ADP.c[2];
+            }
             // mean_coord.z() += this_scanner_sptr->get_axial_crystal_spacing() /
             //       save  mean pos into map
             pet_sird_positions.push_back(mean_coord);
@@ -304,11 +390,11 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     {
       if (!vector_utils::get_spacing_uniform(element_horizontal_spacing, unique_elements_dim3_values))
         {
-          is_cylindrical = false;
+          is_generic_geometry = true;
         }
       if (!vector_utils::get_spacing_uniform(element_vertical_spacing, unique_elements_dim2_values))
         {
-          is_cylindrical = false;
+          is_generic_geometry = true;
         }
       unique_elements_horizontal_values = unique_elements_dim3_values;
       unique_elements_vertical_values = unique_elements_dim2_values;
@@ -319,6 +405,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       error("Multiple radii handling not implemented yet.");
     }
 
+#if 0
   {
     info("Printing TOF bin edges for validation (please make sure that the STIR TOF bin edges match the PETSIRD TOF bin edges):");
     for (size_t i = 0; i < tof_bin_edges.NumberOfBins(); ++i)
@@ -326,6 +413,7 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
         info(format("PETSIRD TOF bin edge {}: {}", i, tof_bin_edges.edges[i]), 2);
       }
   }
+#endif
 
   bool has_tile_structure = group2 > 1 && group3 > 1 && (numberOfElementsIndices % (group2 * group3) == 0);
   info(format("Has tile structure: {}", has_tile_structure ? "yes" : "no"));
@@ -350,33 +438,59 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       num_trans_crystals_per_block = unique_elements_vertical_values.size();
       num_axial_crystals_per_block = unique_elements_horizontal_values.size();
 
-      warning("No block structure detected: falling back to flat crystal layout.");
+      warning("No within-block structure detected: falling back to 1 block per bucket.");
     }
 
   std::vector<float> block_axial_spacing;
-  vector_utils::get_spacing_uniform(block_axial_spacing, main_axis);
+  const bool uniform_block_axial_spacing
+      = vector_utils::get_spacing_uniform(block_axial_spacing, unique_dim_values[rotation_axis]);
   if (block_axial_spacing.size() < 1)
     {
-      //      std::set<int>::iterator it = unique_elements_horizontal_values.begin();
-      //      std::advance(it,0);
+      // find block spacing by looking at first and last element.
+      // However, this gives the centre, while we actually need the edge-to-edge size.
+      // We will assume (roughly) equidistance spacing and use centre-to-centre / (N-1) * N
+      // TODO use actual detector-element shape.
+      // Note that the actual size might not matter if there's only 1 anyway.
+      const auto num_elems = unique_elements_horizontal_values.size();
+      if (num_elems <= 1)
+        error("only 1 block with 1 elem in axial direction. Cannot cope with this yet");
       float begin = *std::next(unique_elements_horizontal_values.begin(), 0);
-      //      std::advance(it,unique_elements_horizontal_values.size()-1);
-      float end = *std::next(unique_elements_horizontal_values.begin(), unique_elements_horizontal_values.size() - 1);
-      block_axial_spacing.push_back(std::abs(end - begin));
+      float end = *std::next(unique_elements_horizontal_values.begin(), num_elems - 1);
+      block_axial_spacing.push_back(std::abs(end - begin) * num_elems / (num_elems - 1));
     }
 
-  info(format("I counted {} axial blocks with spacing {}", unique_dim3_values.size(), block_axial_spacing[0]));
-  // Check if the cyrcle area is less than 5% different from the polygon
+  info(format("I counted {} axial blocks with {} spacing {}",
+              unique_dim_values[rotation_axis].size(),
+              uniform_block_axial_spacing ? "uniform" : "non-uniform",
+              block_axial_spacing[0]));
+  // Check if the circle area is less than 5% different from the polygon
   float expected_circle_area = float(M_PI * radius * radius);
   float polygon_area
       = float(0.5f * unique_angle_modules.size() * radius * radius * std::sin(2.f * float(M_PI) / unique_angle_modules.size()));
-  info(format("Circle area: {}, Polygon area: {}, pct {}",
+  info(format("Circle area: {}, Polygon area: {}, percent {}",
               expected_circle_area,
               polygon_area,
               std::abs(expected_circle_area - polygon_area) / expected_circle_area));
-  // This is the NeuroLF ratio.
+
+  if (!uniform_block_axial_spacing || is_generic_geometry)
+    error("PETSIRD code limitation: only 1 block per bucket etc right now");
+
   forced_geometry = "BlocksOnCylindrical";
-  if (std::abs(expected_circle_area - polygon_area) / expected_circle_area < 0.02f || forced_geometry == "cylindrical")
+  // TODO need to check on blocks spacing, so for now, never use cylindrical
+
+  const auto num_rings{ unique_dim_values[rotation_axis].size() * unique_elements_horizontal_values.size() };
+  // const float ring_distance { element_horizontal_spacing[0] };
+  // compute an average ring-distance. This will (only) be used by STIR to set z-voxel-size.
+  auto min_ = [](const auto& c) -> float { return *std::min_element(c.begin(), c.end()); };
+  auto max_ = [](const auto& c) -> float { return *std::max_element(c.begin(), c.end()); };
+
+  const float min_z{ min_(unique_dim_values[rotation_axis]) + min_(unique_elements_horizontal_values) };
+  const float max_z{ max_(unique_dim_values[rotation_axis]) + max_(unique_elements_horizontal_values) };
+  // TODO cope with 1 ring
+  assert(num_rings > 1);
+  const float ring_distance{ (max_z - min_z) / (num_rings - 1) };
+  if (false) // std::abs(expected_circle_area - polygon_area) / expected_circle_area < 0.02f || forced_geometry == "cylindrical")
+             // // This is the NeuroLF ratio.
     {
       info(format("PETSIRDInfo: The cylindrical area {} is more than 95% matching the polygon area {}. We will presume a "
                   "cylindrical configuration.",
@@ -387,20 +501,18 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       std::string("PETSIRD_defined_scanner"),
                       /* num dets per ring */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()),
-                      unique_dim3_values.size() * unique_elements_horizontal_values.size() /* num of rings */,
+                      num_rings,
                       /* number of non arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* number of maximum arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* inner ring radius */
                       radius,
-                      /* doi */ average_doi, // average_doi,
-                      /* ring spacing */
-                      element_horizontal_spacing[0], //* 10.f,
+                      average_doi,
+                      ring_distance,
                       // bin_size_v
                       radius < 140 ? element_vertical_spacing[0] / 2 : element_vertical_spacing[0], // * 10.f,, // * 10.f,
-                      /*intrinsic_tilt_v*/
-                      0.f,
+                      intrinsic_tilt,
                       /*num_axial_blocks_per_bucket_v */
                       blocks_per_bucket_axial,
                       /*num_transaxial_blocks_per_bucket_v*/
@@ -419,15 +531,14 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       511,                                                         // reference_energy_v
                       tof_bin_edges.NumberOfBins(),
                       (tof_bin_edges.edges[1] - tof_bin_edges.edges[0]) / speed_of_light_in_mm_per_ps_div2,
-                      *unique_tof_values.begin() * 10 // non-TOF
-                      ));
+                      *unique_tof_values.begin() / speed_of_light_in_mm_per_ps_div2));
       is_cylindrical = true;
       is_generic_geometry = false;
       is_block_configuration = false;
     }
   else
     {
-      const uint32_t forced_axial_buckets = unique_dim3_values.size();
+      const uint32_t forced_axial_buckets = unique_dim_values[rotation_axis].size();
       info("PETSIRDInfo: The cylindrical area is less than 95% matching the polygon area. We will predsume a non-cylindrical "
            "configuration.");
       stir_scanner_sptr.reset(
@@ -435,20 +546,18 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       std::string("PETSIRD_defined_scanner"),
                       /* num dets per ring */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()),
-                      unique_dim3_values.size() * unique_elements_horizontal_values.size() /* num of rings */,
+                      num_rings,
                       /* number of non arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* number of maximum arccor bins */
                       (num_transaxial_blocks * unique_elements_vertical_values.size()) - 1,
                       /* inner ring radius */
                       radius,
-                      /* doi */ average_doi,
-                      /* ring spacing */
-                      element_horizontal_spacing[0], //* 10.f,
+                      average_doi,
+                      ring_distance,
                       // bin_size_v
                       radius < 140 ? element_vertical_spacing[0] / 2 : element_vertical_spacing[0], // * 10.f,
-                      /*intrinsic_tilt_v*/
-                      0.f,
+                      intrinsic_tilt,
                       /*num_axial_blocks_per_bucket_v */
                       forced_axial_buckets,
                       /*num_transaxial_blocks_per_bucket_v*/
@@ -465,19 +574,20 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                       1,                                                           // num_detector_layers_v
                       get_petsird_scanner_info().energy_resolution_at_511.front(), // energy_resolution_v
                       511,                                                         // reference_energy_v
-                      1,
-                      0.F,
-                      0.F,                   // non-TOF
+                      tof_bin_edges.NumberOfBins(),
+                      (tof_bin_edges.edges[1] - tof_bin_edges.edges[0]) / speed_of_light_in_mm_per_ps_div2,
+                      *unique_tof_values.begin() / speed_of_light_in_mm_per_ps_div2,
                       "BlocksOnCylindrical", // scanner_geometry_v
                       (*std::next(unique_elements_horizontal_values.begin())
                        - *unique_elements_horizontal_values.begin()), // axial_crystal_spacing_v
                       (*std::next(unique_elements_vertical_values.begin())
                        - *unique_elements_vertical_values.begin()), // transaxial_crystal_spacing_v
-                      (*std::next(unique_elements_horizontal_values.begin()) - *unique_elements_horizontal_values.begin())
-                          * num_axial_crystals_per_block * blocks_per_bucket_axial, // axial_block_spacing_v
+                      block_axial_spacing[0], // axial_block_spacing_v TODO only correct if the spacing is uniform, and the
+                                              // spacing within the block is uniform
                       (*std::next(unique_elements_vertical_values.begin()) - *unique_elements_vertical_values.begin())
-                          * num_trans_crystals_per_block * blocks_per_bucket_transaxial, // transaxial_block_spacing_v
-                      ""                                                                 // crystal_map_file_name_v
+                          * num_trans_crystals_per_block
+                          * blocks_per_bucket_transaxial, // transaxial_block_spacing_v TODO only correct in same ccase as above
+                      ""                                  // crystal_map_file_name_v
                       ));
       is_cylindrical = false;
       is_generic_geometry = false;
@@ -489,13 +599,16 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
     }
   catch (const std::exception& e)
     {
-      error(format("Interfile parsing ended up with the following incomplete/inconsistent scanner:\n{}\nPlease check.",
+      error(format("PETSIRD geometry inference ended up with the following incomplete/inconsistent scanner:\n{}\nBailing out.",
                    stir_scanner_sptr->parameter_info()));
     }
 
-  /// Now let's create the PETISIRD - STIR geometry mapping
+  /// Now let's create the PETSIRD - STIR geometry mapping
   petsird_to_stir = std::make_shared<PETSIRDToSTIRDetectorIndexMap>();
+  stir_to_petsird = std::make_shared<STIRToPETSIRDDetectorIndexMap>();
+#if 0 // unused
   petsird_map_sptr = std::make_shared<DetectorCoordinateMap::det_pos_to_coord_type>();
+#endif
 
   // enum class InnerLoopDim
   //{
@@ -538,7 +651,11 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
 
             const uint32_t axial_in_block = elem % axial_crys;
             const uint32_t tmp = elem / axial_crys;
-            const uint32_t trans_in_block = tmp % trans_crys;
+            uint32_t trans_in_block = (tmp % trans_crys);
+#if 0
+            // this version is necessary for the output of petsird_generator
+            trans_in_block = trans_crys - 1 - trans_in_block;
+#endif
             const uint32_t radial = tmp / trans_crys;
 
             tang_pos = tang_mod * trans_crys + trans_in_block;
@@ -568,16 +685,12 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
       }
 
   // Reverse the mapping: from STIR detpos to PETSIRD mean coord
-  auto map = std::make_shared<STIRToPETSIRDDetectorIndexMap>();
-
   for (const auto& [petsird_bin, stir_pos] : (*petsird_to_stir))
     {
-      auto [it, inserted] = map->emplace(stir_pos, petsird_bin);
+      auto [it, inserted] = this->stir_to_petsird->emplace(stir_pos, petsird_bin);
       if (!inserted)
         error("Non-unique STIR DetectionPosition while building reverse map");
     }
-
-  stir_to_petsird = map;
 
   if (petsird_to_stir->size() != stir_to_petsird->size())
     {
@@ -586,6 +699,74 @@ PETSIRDInfo::PETSIRDInfo(shared_ptr<const petsird::Header> header_sptr, std::str
                   stir_to_petsird->size()));
 
       error("Forward and reverse maps differ in size");
+    }
+
+  // check (TODO make optional)
+  if (true)
+    {
+      std::vector<CartesianCoordinate3D<float>> stir_ADPs, stir_coords;
+      stir_ADPs.reserve(numberOfModules * numberOfElementsIndices);
+      stir_coords.reserve(numberOfModules * numberOfElementsIndices);
+      for (uint32_t module = 0; module < numberOfModules; module++)
+        {
+          for (uint32_t elem = 0; elem < numberOfElementsIndices; elem++)
+            {
+              petsird::ExpandedDetectionBin expanded_detection_bin{ module, elem, 0 };
+              auto ADP = petsird_helpers::geometry::get_ADP(get_petsird_scanner_info(), type_of_module, expanded_detection_bin);
+              CartesianCoordinate3D<float> stir_ADP;
+              { // TODO not sure about signs
+                stir_ADP.x() = +ADP.c[0];
+                stir_ADP.y() = -ADP.c[1];
+                stir_ADP.z() = +ADP.c[2];
+              }
+              const DetectionPosition<> det_pos = (*petsird_to_stir)[expanded_detection_bin];
+              // Warning: will crash for cylindrical
+              const auto stir_coord = stir_scanner_sptr->get_coordinate_for_det_pos(det_pos);
+#ifndef STIR_ENABLE_EXPERIMENTAL
+              if (norm(stir_coord - stir_ADP) > 1.)
+                {
+                  std::cerr << "mod=" << module << " el=" << elem << stir_ADP << " vs " << stir_coord << '\n';
+                }
+#endif
+              stir_ADPs.push_back(stir_ADP);
+              stir_coords.push_back(stir_coord);
+            }
+        }
+#ifdef STIR_ENABLE_EXPERIMENTAL
+      RigidObject3DTransformation transformation;
+      if (RigidObject3DTransformation::find_closest_transformation(
+              transformation, stir_ADPs.begin(), stir_ADPs.end(), stir_coords.begin(), Quaternion<float>(1, 0, 0, 0))
+          == Succeeded::no)
+        {
+          warning("Could not find match"); // note: find_closest_transformation writes some more info
+          // return Succeeded::no;
+        }
+      {
+        auto stir_ADP_iter = stir_ADPs.begin();
+        auto stir_coord_iter = stir_coords.begin();
+        // while (stir_ADP_iter != stir_ADPs.end())
+        for (uint32_t module = 0; module < numberOfModules; module++)
+          {
+            for (uint32_t elem = 0; elem < numberOfElementsIndices; elem++)
+              {
+
+                const auto transformed_ADP = transformation.transform_point(*stir_ADP_iter);
+                if (norm(*stir_coord_iter - transformed_ADP) > 1.)
+                  {
+                    std::cerr << "mod=" << module << " el=" << elem << " org_ADP: " << *stir_ADP_iter
+                              << " trans: " << transformed_ADP << "stir: " << *stir_coord_iter << '\n';
+                  }
+                ++stir_coord_iter;
+                ++stir_ADP_iter;
+              }
+          }
+        const double RMSE
+            = RigidObject3DTransformation::RMSE(transformation, stir_ADPs.begin(), stir_ADPs.end(), stir_coords.begin());
+
+        std::cout << "\n\nResult for transformation from ADP to STIR:\n\t" << transformation;
+        std::cout << "\nRMSE (in mm) = " << RMSE << '\n';
+      }
+#endif
     }
 }
 
@@ -635,15 +816,19 @@ PETSIRDInfo::get_detection_efficiency_for_bin(const stir::DetectionPositionPair<
       error("BinNormalisationFromPETSIRD: DetectionPosition not found in STIR→PETSIRD map");
     }
 
+  // Currently only 1 type of module
+  constexpr petsird::TypeOfModule type_of_module0{ 0 };
+  constexpr petsird::TypeOfModule type_of_module1{ 0 };
   const auto det0 = petsird_helpers::make_detection_bin(
-      get_petsird_scanner_info(), type_of_module, it0->second); // it0->second is ExpandedDetectionBin
+      get_petsird_scanner_info(), type_of_module0, it0->second); // it0->second is ExpandedDetectionBin
 
-  const auto det1 = petsird_helpers::make_detection_bin(get_petsird_scanner_info(), type_of_module, it1->second);
+  const auto det1 = petsird_helpers::make_detection_bin(get_petsird_scanner_info(), type_of_module1, it1->second);
 
   // the module-pair efficiencies are only stored for ordered detection bins (first >= second), see petsird_helpers
-  if (det0 >= det1)
-    return petsird_helpers::get_detection_efficiency(get_petsird_scanner_info(), module_pair, det0, det1);
-  return petsird_helpers::get_detection_efficiency(get_petsird_scanner_info(), module_pair, det1, det0);
+  if (det0 >= det1 && type_of_module0 == type_of_module1)
+    return petsird_helpers::get_detection_efficiency(
+        get_petsird_scanner_info(), { type_of_module0, type_of_module1 }, det0, det1);
+  return petsird_helpers::get_detection_efficiency(get_petsird_scanner_info(), { type_of_module1, type_of_module0 }, det1, det0);
 }
 
 float
