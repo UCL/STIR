@@ -218,10 +218,10 @@ stir_mathTests::run_tests()
                                                                               /*max_delta=*/0,
                                                                               /*num_views=*/8,
                                                                               /*num_tang_poss=*/16));
-    SegmentByView<float> data1 = proj_data_info_ptr->get_empty_segment_by_view(0);
-    SegmentByView<float> data2 = proj_data_info_ptr->get_empty_segment_by_view(0);
-    SegmentByView<float> data3 = proj_data_info_ptr->get_empty_segment_by_view(0);
-    SegmentByView<float> calc_data = proj_data_info_ptr->get_empty_segment_by_view(0);
+    SegmentByView<float> data1(proj_data_info_ptr, SegmentIndices(0));
+    SegmentByView<float> data2(proj_data_info_ptr, SegmentIndices(0));
+    SegmentByView<float> data3(proj_data_info_ptr, SegmentIndices(0));
+    SegmentByView<float> calc_data(proj_data_info_ptr, SegmentIndices(0));
     shared_ptr<ProjData> out_data_ptr;
 
     // fill with some random numbers

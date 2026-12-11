@@ -63,6 +63,13 @@
       <br>
       <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
     </li>
+    <li>
+      fix a race condition with OpenMP after <code>reduce_segment_range</code>: while one thread rebuilt the
+      ring-difference tables of the <code>ProjDataInfo</code>, other threads copied it to create empty viewgrams.
+      This could cause crashes or heap corruption in forward projection and in the list-mode sensitivity computation.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1810>PR #1810</a>, fixing <a href=https://github.com/UCL/STIR/issues/1720>issue #1720</a>.
+    </li>
  </ul>
 
   <h3>New functionality</h3>
@@ -146,8 +153,18 @@
 
   <h3>New Deprecations and renames</h3>
   <ul>
-  
     <li>
+      <code>ProjDataInfo::get_empty_viewgram</code>, <code>get_empty_sinogram</code>, <code>get_empty_segment_by_view</code>,
+      <code>get_empty_segment_by_sinogram</code> and <code>get_empty_related_viewgrams</code> are deprecated, as they have to
+      clone the <code>ProjDataInfo</code>. Use the <code>ProjData::get_empty_*</code> functions, or the constructors that take a
+      <code>shared_ptr&lt;const ProjDataInfo&gt;</code>, e.g.
+      <code>Viewgram&lt;float&gt;(proj_data_info_sptr, ViewgramIndices(view_num, segment_num, timing_pos_num))</code>, or the new
+      <code>RelatedViewgrams&lt;float&gt;(proj_data_info_sptr, symmetries_sptr, viewgram_indices)</code>.
+      <br>
+      The deprecated <code>ProjData::get_empty_*</code> versions with <code>make_num_tangential_poss_odd</code> now call
+      <code>error()</code> when it is <code>true</code>.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1810>PR #1810</a>.
     </li>
   </ul>
 

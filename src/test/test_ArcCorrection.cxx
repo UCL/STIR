@@ -75,19 +75,19 @@ ArcCorrectionTests::run_tests_for_specific_proj_data_info(const ArcCorrection& a
          ++segment_num)
       {
         const int axial_pos_num = 0;
-        Sinogram<float> noarccorr_sinogram
-            = proj_data_info_noarc_corr.get_empty_sinogram(axial_pos_num, segment_num, false, timing_pos_num);
-        Sinogram<float> arccorr_sinogram
-            = proj_data_info_arc_corr.get_empty_sinogram(axial_pos_num, segment_num, false, timing_pos_num);
+        Sinogram<float> noarccorr_sinogram(arc_correction.get_not_arc_corrected_proj_data_info_sptr(),
+                                           SinogramIndices(axial_pos_num, segment_num, timing_pos_num));
+        Sinogram<float> arccorr_sinogram(arc_correction.get_arc_corrected_proj_data_info_sptr(),
+                                         SinogramIndices(axial_pos_num, segment_num, timing_pos_num));
 
         for (int view_num = proj_data_info_noarc_corr.get_min_view_num();
              view_num <= proj_data_info_noarc_corr.get_max_view_num();
              view_num += 3)
           {
-            Viewgram<float> noarccorr_viewgram
-                = proj_data_info_noarc_corr.get_empty_viewgram(view_num, segment_num, false, timing_pos_num);
-            Viewgram<float> arccorr_viewgram
-                = proj_data_info_arc_corr.get_empty_viewgram(view_num, segment_num, false, timing_pos_num);
+            Viewgram<float> noarccorr_viewgram(arc_correction.get_not_arc_corrected_proj_data_info_sptr(),
+                                               ViewgramIndices(view_num, segment_num, timing_pos_num));
+            Viewgram<float> arccorr_viewgram(arc_correction.get_arc_corrected_proj_data_info_sptr(),
+                                             ViewgramIndices(view_num, segment_num, timing_pos_num));
             // test geometry by checking if single non-zero value gets put in the right bin
             {
               for (int tangential_pos_num = proj_data_info_noarc_corr.get_min_tangential_pos_num();

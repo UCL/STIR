@@ -416,7 +416,7 @@ def test_ProjDataInfo():
     projdatainfo.set_tangential_sampling(5) # dangerous of course, but just for the test
     assert projdatainfo.get_tangential_sampling() == 5
     # extract sinogram
-    sinogram=projdatainfo.get_empty_sinogram(1,2)
+    sinogram=stir.FloatSinogram(projdatainfo, stir.SinogramIndices(1, 2, 0))
     assert sinogram.sum()==0
     assert sinogram.get_segment_num()==2
     assert sinogram.get_axial_pos_num()==1
