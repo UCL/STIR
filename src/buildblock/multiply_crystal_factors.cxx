@@ -56,7 +56,7 @@ multiply_crystal_factors_help(ProjData& proj_data,
            bin.axial_pos_num() <= proj_data.get_max_axial_pos_num(bin.segment_num());
            ++bin.axial_pos_num())
         {
-          Sinogram<float> sinogram = non_tof_proj_data_info_sptr->get_empty_sinogram(SinogramIndices(bin));
+          Sinogram<float> sinogram(non_tof_proj_data_info_sptr, SinogramIndices(bin));
 
 #ifdef STIR_OPENMP
 #  if _OPENMP >= 200711

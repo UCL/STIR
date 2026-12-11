@@ -181,7 +181,7 @@ main(int argc, const char* argv[])
 #endif
   for (int iseg = out_projdata_info_sptr->get_min_segment_num(); iseg <= out_projdata_info_sptr->get_max_segment_num(); ++iseg)
     {
-      SegmentByView<float> d = out_projdata_info_sptr->get_empty_segment_by_view(iseg);
+      SegmentByView<float> d(out_projdata_info_sptr, SegmentIndices(iseg));
       d.fill(fillvalue);
       output_projdata_sptr->set_segment(d);
     }

@@ -243,8 +243,7 @@ ArcCorrection::do_arc_correction(RelatedViewgrams<float>& out, const RelatedView
 RelatedViewgrams<float>
 ArcCorrection::do_arc_correction(const RelatedViewgrams<float>& in) const
 {
-  RelatedViewgrams<float> out = _arc_corr_proj_data_info_sptr->get_empty_related_viewgrams(
-      in.get_basic_view_segment_num(), in.get_symmetries_sptr(), false, in.get_basic_timing_pos_num());
+  RelatedViewgrams<float> out(_arc_corr_proj_data_info_sptr, in.get_symmetries_sptr(), in.get_basic_viewgram_indices());
   do_arc_correction(out, in);
   return out;
 }
@@ -296,13 +295,13 @@ ArcCorrection::do_arc_correction(ProjData& out, const ProjData& in) const
   assert(*out.get_proj_data_info_sptr() == *_arc_corr_proj_data_info_sptr);
   // Declare temporary viewgram out of the loop to avoid reallocation
   // There is no default constructor, so we need to set it to some junk first.
-  Viewgram<float> viewgram = _arc_corr_proj_data_info_sptr->get_empty_viewgram(
-      in.get_min_view_num(), in.get_min_segment_num(), in.get_min_tof_pos_num());
+  Viewgram<float> viewgram(_arc_corr_proj_data_info_sptr,
+                           ViewgramIndices(in.get_min_view_num(), in.get_min_segment_num(), in.get_min_tof_pos_num()));
   for (int timing_pos_num = in.get_min_tof_pos_num(); timing_pos_num <= in.get_max_tof_pos_num(); ++timing_pos_num)
     for (int segment_num = in.get_min_segment_num(); segment_num <= in.get_max_segment_num(); ++segment_num)
       for (int view_num = in.get_min_view_num(); view_num <= in.get_max_view_num(); ++view_num)
         {
-          viewgram = _arc_corr_proj_data_info_sptr->get_empty_viewgram(view_num, segment_num, false, timing_pos_num);
+          viewgram = Viewgram<float>(_arc_corr_proj_data_info_sptr, ViewgramIndices(view_num, segment_num, timing_pos_num));
           do_arc_correction(viewgram, in.get_viewgram(view_num, segment_num, false, timing_pos_num));
           if (out.set_viewgram(viewgram) == Succeeded::no)
             return Succeeded::no;
