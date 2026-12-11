@@ -51,7 +51,7 @@ import stir.*
     assert (projdata.get_min_segment_num()==-1)
     assert( projdata.get_max_segment_num()==+1)
     for seg=projdata.get_min_segment_num() : projdata.get_max_segment_num()
-        segment=projdatainfo.get_empty_segment_by_view(seg);
+        segment=FloatSegmentByView(projdatainfo, SegmentIndices(seg));
         segment.fill(double(seg)+100.)
         assert(isequal(projdata.set_segment(segment),Succeeded(Succeeded.yes)))
     end
@@ -62,7 +62,7 @@ import stir.*
     assert (isequal(projdatainfo,projdata2.get_proj_data_info()))
     for seg=projdatainfo.get_min_segment_num() : projdatainfo.get_max_segment_num()
         % construct same segment data as above (TODO: better to stick it into a list or so)
-        segment=projdatainfo.get_empty_segment_by_view(seg);
+        segment=FloatSegmentByView(projdatainfo, SegmentIndices(seg));
         segment.fill(double(seg)+100);
         % read from file
         segment2=projdata2.get_segment_by_view(seg);
