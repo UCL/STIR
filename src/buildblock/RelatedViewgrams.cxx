@@ -4,6 +4,7 @@
     Copyright (C) 2000 PARAPET partners
     Copyright (C) 2000 - 2007-10-08, Hammersmith Imanet Ltd
     Copyright (C) 2011-07-01 - 2011, Kris Thielemans
+    Copyright (C) 2026, University College London
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0 AND License-ref-PARAPET-license
@@ -60,6 +61,24 @@ RelatedViewgrams<elemT>::debug_check_state() const
     {
       assert(*(viewgrams[i].get_proj_data_info_sptr()) == *(viewgrams[0].get_proj_data_info_sptr()));
     }
+}
+
+template <typename elemT>
+RelatedViewgrams<elemT>::RelatedViewgrams(const shared_ptr<const ProjDataInfo>& proj_data_info_sptr,
+                                          const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_used,
+                                          const ViewgramIndices& ind)
+    : DataWithProjDataInfo(proj_data_info_sptr),
+      symmetries_used(symmetries_used)
+{
+  vector<ViewSegmentNumbers> pairs;
+  symmetries_used->get_related_view_segment_numbers(pairs, ind);
+  viewgrams.reserve(pairs.size());
+  for (auto& pair : pairs)
+    {
+      pair.timing_pos_num() = ind.timing_pos_num();
+      viewgrams.emplace_back(proj_data_info_sptr, pair);
+    }
+  check_state();
 }
 
 template <typename elemT>

@@ -1,6 +1,7 @@
 /*
     Copyright (C) 2000 PARAPET partners
     Copyright (C) 2000-2012, Hammersmith Imanet Ltd
+    Copyright (C) 2026, University College London
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0 AND License-ref-PARAPET-license
@@ -70,6 +71,11 @@ public:
   /*! \todo Currently public for the STIR_MPI version */
   inline RelatedViewgrams(const std::vector<Viewgram<elemT>>& viewgrams,
                           const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_used);
+
+  //! constructs empty viewgrams for all view/segments related to \a ind, all sharing \a proj_data_info_sptr
+  RelatedViewgrams(const shared_ptr<const ProjDataInfo>& proj_data_info_sptr,
+                   const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_used,
+                   const ViewgramIndices& ind);
 
   // --- const members returning info ---
 

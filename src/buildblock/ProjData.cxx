@@ -3,7 +3,7 @@
     Copyright (C) 2000 - 2010-10-15, Hammersmith Imanet Ltd
     Copyright (C) 2011-07-01 -2013, Kris Thielemans
     Copyright (C) 2016, University of Hull
-    Copyright (C) 2015, 2020, 2022, 2023 University College London
+    Copyright (C) 2015, 2020, 2022, 2023, 2026 University College London
     Copyright (C) 2021-2022, Commonwealth Scientific and Industrial Research Organisation
     Copyright (C) 2021, Rutherford Appleton Laboratory STFC
     This file is part of STIR.
@@ -188,13 +188,13 @@ ProjData::get_subset(const std::vector<int>& views) const
 Viewgram<float>
 ProjData::get_empty_viewgram(const ViewgramIndices& ind) const
 {
-  return proj_data_info_sptr->get_empty_viewgram(ind);
+  return Viewgram<float>(proj_data_info_sptr, ind);
 }
 
 Sinogram<float>
 ProjData::get_empty_sinogram(const SinogramIndices& ind) const
 {
-  return proj_data_info_sptr->get_empty_sinogram(ind);
+  return Sinogram<float>(proj_data_info_sptr, ind);
 }
 
 Viewgram<float>
@@ -203,7 +203,9 @@ ProjData::get_empty_viewgram(const int view_num,
                              const bool make_num_tangential_poss_odd,
                              const int timing_pos) const
 {
-  return proj_data_info_sptr->get_empty_viewgram(view_num, segment_num, make_num_tangential_poss_odd, timing_pos);
+  if (make_num_tangential_poss_odd)
+    error("make_num_tangential_poss_odd is no longer supported");
+  return this->get_empty_viewgram(ViewgramIndices(view_num, segment_num, timing_pos));
 }
 
 Sinogram<float>
@@ -212,7 +214,9 @@ ProjData::get_empty_sinogram(const int ax_pos_num,
                              const bool make_num_tangential_poss_odd,
                              const int timing_pos) const
 {
-  return proj_data_info_sptr->get_empty_sinogram(ax_pos_num, segment_num, make_num_tangential_poss_odd, timing_pos);
+  if (make_num_tangential_poss_odd)
+    error("make_num_tangential_poss_odd is no longer supported");
+  return this->get_empty_sinogram(SinogramIndices(ax_pos_num, segment_num, timing_pos));
 }
 
 SegmentBySinogram<float>
@@ -220,36 +224,41 @@ ProjData::get_empty_segment_by_sinogram(const int segment_num,
                                         const bool make_num_tangential_poss_odd,
                                         const int timing_pos) const
 {
-  return proj_data_info_sptr->get_empty_segment_by_sinogram(segment_num, make_num_tangential_poss_odd, timing_pos);
+  if (make_num_tangential_poss_odd)
+    error("make_num_tangential_poss_odd is no longer supported");
+  return this->get_empty_segment_by_sinogram(SegmentIndices(segment_num, timing_pos));
 }
 
 SegmentByView<float>
 ProjData::get_empty_segment_by_view(const int segment_num, const bool make_num_tangential_poss_odd, const int timing_pos) const
 {
-  return proj_data_info_sptr->get_empty_segment_by_view(segment_num, make_num_tangential_poss_odd, timing_pos);
+  if (make_num_tangential_poss_odd)
+    error("make_num_tangential_poss_odd is no longer supported");
+  return this->get_empty_segment_by_view(SegmentIndices(segment_num, timing_pos));
 }
 
 SegmentBySinogram<float>
 ProjData::get_empty_segment_by_sinogram(const SegmentIndices& ind) const
 {
-  return proj_data_info_sptr->get_empty_segment_by_sinogram(ind);
+  return SegmentBySinogram<float>(proj_data_info_sptr, ind);
 }
 
 SegmentByView<float>
 ProjData::get_empty_segment_by_view(const SegmentIndices& ind) const
 {
-  return proj_data_info_sptr->get_empty_segment_by_view(ind);
+  return SegmentByView<float>(proj_data_info_sptr, ind);
 }
 
 RelatedViewgrams<float>
-ProjData::get_empty_related_viewgrams(const ViewgramIndices& view_segmnet_num,
+ProjData::get_empty_related_viewgrams(const ViewgramIndices& ind,
                                       const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_used,
                                       const bool make_num_tangential_poss_odd,
                                       const int timing_pos) const
-
 {
-  return proj_data_info_sptr->get_empty_related_viewgrams(
-      view_segmnet_num, symmetries_used, make_num_tangential_poss_odd, timing_pos);
+  if (make_num_tangential_poss_odd)
+    error("make_num_tangential_poss_odd is no longer supported");
+  return RelatedViewgrams<float>(
+      proj_data_info_sptr, symmetries_used, ViewgramIndices(ind.view_num(), ind.segment_num(), timing_pos));
 }
 
 RelatedViewgrams<float>
