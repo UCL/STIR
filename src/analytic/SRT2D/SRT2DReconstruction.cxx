@@ -27,8 +27,8 @@
 #include "stir/info.h"
 #include "stir/format.h"
 
-// Temporary: disable OpenMP in SRT2D to avoid sporadic CI failures with clang/OpenMP (see STIR#1626)
-#ifdef STIR_OPENMP
+// disable OpenMP if it's too old for atomic update
+#if defined(STIR_OPENMP) and _OPENMP < 201012
 #  undef STIR_OPENMP
 #endif
 
@@ -467,61 +467,96 @@ SRT2DReconstruction::actual_reconstruct(shared_ptr<DiscretisedDensity<3, float>>
               for (ia = 0; ia < sa; ia++)
                 {
                   image_pos = ia; // 2*ia;
-
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                   image[image_pos][image_min_x + sx - ix1 - 1][image_min_y + ix2]
                       += hilbert_der(x, f[ia], ddf[ia], p, sp, lg, termC[ia]) * c_int; // bot-left
                   if (ix2 < sy2 - 1)
                     {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                       image[image_pos][image_min_x + sx - ix1 - 1][image_min_y + sy - ix2 - 1]
                           += hilbert_der(x, f1[ia], ddf1[ia], p, sp, lg, termC[ia]) * c_int; // bot-right
                     }
                   if (ix1 < sx2 - 1)
                     {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                       image[image_pos][image_min_x + ix1][image_min_y + ix2]
                           -= hilbert_der(-x, f1_ud[ia], ddf1_ud[ia], p_ud, sp, lg, termC[ia]) * c_int; // top-left
                     }
                   if ((ix1 < sx2 - 1) && (ix2 < sy2 - 1))
                     {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                       image[image_pos][image_min_x + ix1][image_min_y + sy - ix2 - 1]
                           -= hilbert_der(-x, f_ud[ia], ddf_ud[ia], p_ud, sp, lg, termC[ia]) * c_int; // top-right
                     }
 
                   if (ith <= sth2 && ix1 != ix2)
                     {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                       image[image_pos][image_min_x + sx - ix2 - 1][image_min_y + ix1]
                           -= hilbert_der(-x, f_th_ud[ia], ddf_th_ud[ia], p_ud, sp, lg, termC_th[ia]) * c_int; // bot-left
                       if (ix2 < sy2 - 1)
                         {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                           image[image_pos][image_min_x + ix2][image_min_y + ix1]
                               += hilbert_der(x, f1_th[ia], ddf1_th[ia], p, sp, lg, termC_th[ia]) * c_int; // bot-right
                         }
                       if (ix1 < sx2 - 1)
                         {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                           image[image_pos][image_min_x + sx - ix2 - 1][image_min_y + sx - ix1 - 1]
                               -= hilbert_der(-x, f1_th_ud[ia], ddf1_th_ud[ia], p_ud, sp, lg, termC_th[ia]) * c_int; // top-left
                         }
                       if ((ix1 < sx2 - 1) && (ix2 < sy2 - 1))
                         {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                           image[image_pos][image_min_x + ix2][image_min_y + sx - ix1 - 1]
                               += hilbert_der(x, f_th[ia], ddf_th[ia], p, sp, lg, termC_th[ia]) * c_int; // top-right
                         }
                     }
                   else if (ith > sth2 && ix1 != ix2)
                     {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                       image[image_pos][image_min_x + sx - ix2 - 1][image_min_y + ix1]
                           += hilbert_der(x, f_th[ia], ddf_th[ia], p, sp, lg, termC_th[ia]) * c_int; // bot-left
                       if (ix2 < sy2 - 1)
                         {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                           image[image_pos][image_min_x + ix2][image_min_y + ix1]
                               -= hilbert_der(-x, f1_th_ud[ia], ddf1_th_ud[ia], p_ud, sp, lg, termC_th[ia]) * c_int; // bot-right
                         }
                       if (ix1 < sx2 - 1)
                         {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                           image[image_pos][image_min_x + sx - ix2 - 1][image_min_y + sx - ix1 - 1]
                               += hilbert_der(x, f1_th[ia], ddf1_th[ia], p, sp, lg, termC_th[ia]) * c_int; // top-left
                         }
                       if ((ix1 < sx2 - 1) && (ix2 < sy2 - 1))
                         {
+#if defined(STIR_OPENMP)
+#  pragma omp atomic update
+#endif
                           image[image_pos][image_min_x + ix2][image_min_y + sx - ix1 - 1]
                               -= hilbert_der(-x, f_th_ud[ia], ddf_th_ud[ia], p_ud, sp, lg, termC_th[ia]) * c_int; // top-right
                         }
