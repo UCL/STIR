@@ -45,14 +45,12 @@ CUDACXXTests::run_tests()
   check_if_equal(v.size(), std::size_t(4), "cuvec size");
   check_if_equal(v[1], 5, "cuvec element");
 
-#if __cplusplus >= 202002L
-  // std::allocate_shared only supports array types sice C++-20.
-  auto sp = std::allocate_shared<int[]>(CuAlloc<int>(), 2);
+  // `std::allocate_shared<int[]>` requires C++20, so wrap `CuAlloc` storage as `allocate_buffer` does.
+  const std::shared_ptr<int[]> sp(CuAlloc<int>{}.allocate(2), [](int* p) { CuAlloc<int>{}.deallocate(p, 2); });
   Array<1, int> a(2, sp);
   a.fill(5);
-  check_if_equal(a.size(), std::size_t(2), "allocate_shared Array size");
-  check_if_equal(a[1], 5, "allocate_shared Array element");
-#endif
+  check_if_equal(a.size(), std::size_t(2), "CuAlloc-backed Array size");
+  check_if_equal(a[1], 5, "CuAlloc-backed Array element");
 }
 
 END_NAMESPACE_STIR

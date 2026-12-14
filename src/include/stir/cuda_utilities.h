@@ -224,8 +224,21 @@ std::shared_ptr<elemT[]>
 allocate_buffer(const std::size_t size)
 {
   if (concurrent_managed_access())
-    return std::allocate_shared<elemT[]>(CuAlloc<elemT>(), size);
-  return std::make_shared<elemT[]>(size);
+    {
+      // `std::allocate_shared<elemT[]>` would need C++20
+      CuAlloc<elemT> alloc;
+      elemT* const ptr = alloc.allocate(size);
+      // zero-fill like `Array(range)` & `make_shared<elemT[]>`
+      const cudaError_t err = cudaMemset(ptr, 0, size * sizeof(elemT));
+      if (err != cudaSuccess)
+        {
+          alloc.deallocate(ptr, size);
+          throw std::runtime_error(cudaGetErrorString(err));
+        }
+      return std::shared_ptr<elemT[]>(ptr, [size](elemT* p) { CuAlloc<elemT>{}.deallocate(p, size); });
+    }
+  // `std::make_shared<elemT[]>` would need C++20; value-init zero-fills
+  return std::shared_ptr<elemT[]>(new elemT[size](), std::default_delete<elemT[]>());
 }
 
 // Does nothing for Windows/WSL2 (lack full unified memory) or non-managed pointers
