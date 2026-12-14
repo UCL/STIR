@@ -175,7 +175,7 @@ main(int argc, char* argv[])
           if (print_max)
             std::cout << "\nImage " << vol << " max: " << *std::max_element(volume.begin_all_const(), volume.end_all_const());
           if (print_sum)
-            std::cout << "\nImage " << vol << " sum: " << std::accumulate(volume.begin_all_const(), volume.end_all_const(), 0.F);
+            std::cout << "\nImage " << vol << " sum: " << std::accumulate(volume.begin_all_const(), volume.end_all_const(), 0.);
           std::cout << std::endl;
         }
     }
@@ -186,7 +186,7 @@ main(int argc, char* argv[])
       if (print_max)
         std::cout << "\nImage max: " << *std::max_element(image_aptr->begin_all_const(), image_aptr->end_all_const());
       if (print_sum)
-        std::cout << "\nImage sum: " << std::accumulate(image_aptr->begin_all_const(), image_aptr->end_all_const(), 0.F);
+        std::cout << "\nImage sum: " << std::accumulate(image_aptr->begin_all_const(), image_aptr->end_all_const(), 0.);
       std::cout << std::endl;
     }
   return EXIT_SUCCESS;
