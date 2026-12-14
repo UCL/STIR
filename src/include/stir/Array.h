@@ -93,9 +93,16 @@ try_cuda_assign(CudaOp op, Array<num_dimensions, elemT>& d, const Array<num_dime
 {
   if constexpr (std::is_same<elemT, float>::value)
     {
+      if (&d == &s)
+        return false;
       if (d.size_all() == 0 || d.get_index_range() != s.get_index_range() || !d.is_contiguous() || !s.is_contiguous())
         return false;
-      return cuda_try_binary_assign(op, d.get_full_data_ptr(), s.get_const_full_data_ptr(), d.size_all());
+      elemT* dst = d.get_full_data_ptr();
+      const elemT* src = s.get_const_full_data_ptr();
+      const bool success = cuda_try_binary_assign(op, dst, src, d.size_all());
+      d.release_full_data_ptr();
+      s.release_const_full_data_ptr();
+      return success;
     }
   else
     return false;
@@ -110,7 +117,10 @@ try_cuda_assign(CudaOp op, Array<num_dimensions, elemT>& d, const elemT a)
     {
       if (d.size_all() == 0 || !d.is_contiguous())
         return false;
-      return cuda_try_scalar_assign(op, d.get_full_data_ptr(), a, d.size_all());
+      elemT* dst = d.get_full_data_ptr();
+      const bool success = cuda_try_scalar_assign(op, dst, a, d.size_all());
+      d.release_full_data_ptr();
+      return success;
     }
   else
     return false;
@@ -127,9 +137,18 @@ try_cuda_xapyb(Array<num_dimensions, elemT>& d,
 {
   if constexpr (std::is_same<elemT, float>::value)
     {
+      if (&x == &d || &y == &d || &x == &y)
+        return false;
       if (d.size_all() == 0 || !d.is_contiguous() || !x.is_contiguous() || !y.is_contiguous())
         return false;
-      return cuda_try_xapyb(d.get_full_data_ptr(), x.get_const_full_data_ptr(), y.get_const_full_data_ptr(), a, b, d.size_all());
+      elemT* dst = d.get_full_data_ptr();
+      const elemT* x_ptr = x.get_const_full_data_ptr();
+      const elemT* y_ptr = y.get_const_full_data_ptr();
+      const bool success = cuda_try_xapyb(dst, x_ptr, y_ptr, a, b, d.size_all());
+      d.release_full_data_ptr();
+      x.release_const_full_data_ptr();
+      y.release_const_full_data_ptr();
+      return success;
     }
   else
     return false;
