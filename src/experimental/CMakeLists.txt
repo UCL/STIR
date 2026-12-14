@@ -6,7 +6,6 @@ list(APPEND STIR_REGISTRIES
 
 # add to list of libraries to include in linking
 #list(APPEND STIR_LIBRARIES UCL_listmode_buildblock) 
-list(APPEND STIR_LIBRARIES local_buildblock local_motion_buildblock)
 list(APPEND STIR_LIBRARIES local_recon_buildblock) 
 #list(APPEND STIR_LIBRARIES local_listmode_buildblock)
 
