@@ -573,7 +573,7 @@ jobs:
           cd ${GITHUB_WORKSPACE}/recon_test_pack
           # keep a few files for pytest
           mkdir ../tmp
-          cp test_image_5.*v Utahscat600k_ca_seg4.*s ../tmp
+          mv test_image_5.*v Utahscat600k_ca_seg4.*s root_header.hroot test_PET_GATE.root ../tmp
           rm -rf *
           mv ../tmp/* .
 
