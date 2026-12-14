@@ -18,6 +18,7 @@
 #include "stir/RunTests.h"
 #include "stir/Scanner.h"
 #include "stir/geometry/line_distances.h"
+#include "stir/Verbosity.h"
 //#include "stir/stream.h"
 
 #ifdef HAVE_CERN_ROOT
@@ -233,27 +234,48 @@ TOF_Tests::test_CListEventROOT()
 {
   std::cerr << "CListEventROOT tests\n";
   const auto old_tol = this->get_tolerance();
-  // set tolerance to 1mm.
-  this->set_tolerance(1.F);
-
+  if (test_proj_data_info_sptr->get_scanner_ptr()->get_scanner_geometry() == "Cylindrical")
+    {
+      // reduce tolerance as in the cylindrical case, ProjDataInfo::get_LOR() doesn't take interleaving into account
+      this->set_tolerance(test_proj_data_info_sptr->get_sampling_in_s(Bin(0, 0, 0, 0)));
+    }
+  else
+    {
+      this->set_tolerance(0.3);
+    }
+  Verbosity::set(0);
   test_proj_data_info_sptr->set_tof_mash_factor(1);
 
-  const int ring1 = 1, ring2 = 4, crystal1 = 0, crystal2 = 25;
-  const float delta_time = 800.F;
+  const int num_detectors_per_ring = test_proj_data_info_sptr->get_scanner_ptr()->get_num_detectors_per_ring();
+  const int half_fan_size
+      = std::min(test_proj_data_info_sptr->get_max_tangential_pos_num(), -test_proj_data_info_sptr->get_min_tangential_pos_num());
+  const int min_dist = num_detectors_per_ring / 2 - half_fan_size;
+  const int ring1 = 1, ring2 = 4;
 
-  CListEventROOT event(test_proj_data_info_sptr);
-  std::cerr << "  r1<r2, c1<c2, delta>0\n";
-  event.init_from_data(ring1, ring2, crystal1, crystal2, delta_time);
-  test_CListEventROOT_event(event);
-  std::cerr << "  r1>r2, c1>c2, delta>0\n";
-  event.init_from_data(ring2, ring1, crystal1, crystal2, delta_time);
-  test_CListEventROOT_event(event);
-  std::cerr << "  r1<r2, c1<c2, delta<0\n";
-  event.init_from_data(ring1, ring2, crystal1, crystal2, -delta_time);
-  test_CListEventROOT_event(event);
-  std::cerr << "  r1>r2, c1>c2, delta<0\n";
-  event.init_from_data(ring2, ring1, crystal1, crystal2, -delta_time);
-  test_CListEventROOT_event(event);
+  for (int crystal1 = 0; crystal1 < num_detectors_per_ring; ++crystal1)
+    {
+      for (int crystal2 = 0; crystal2 < num_detectors_per_ring; ++crystal2)
+        {
+          if ((crystal1 - crystal2) < min_dist || (crystal1 - crystal2) < num_detectors_per_ring - min_dist)
+            continue;
+
+          const float delta_time = 800.F;
+
+          CListEventROOT event(test_proj_data_info_sptr);
+          // std::cerr << "  r1<r2, c1<c2, delta>0\n";
+          event.init_from_data(ring1, ring2, crystal1, crystal2, delta_time);
+          test_CListEventROOT_event(event);
+          // std::cerr << "  r1>r2, c1>c2, delta>0\n";
+          event.init_from_data(ring2, ring1, crystal1, crystal2, delta_time);
+          test_CListEventROOT_event(event);
+          // std::cerr << "  r1<r2, c1<c2, delta<0\n";
+          event.init_from_data(ring1, ring2, crystal1, crystal2, -delta_time);
+          test_CListEventROOT_event(event);
+          // std::cerr << "  r1>r2, c1>c2, delta<0\n";
+          event.init_from_data(ring2, ring1, crystal1, crystal2, -delta_time);
+          test_CListEventROOT_event(event);
+        }
+    }
   this->set_tolerance(old_tol);
 }
 
@@ -277,9 +299,9 @@ TOF_Tests::test_CListEventROOT_event(CListEventROOT& event)
     LORAs2Points<float> test_lor(lor_sc);
     // test if colinear and same direction
     check_if_zero(distance_between_line_and_point(lor_2pts, test_lor.p1()),
-                  "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR 1");
+                  "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR distance from point 1");
     check_if_zero(distance_between_line_and_point(lor_2pts, test_lor.p2()),
-                  "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR 2");
+                  "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR distance from point 2");
     check(inner_product(lor_2pts.p2() - lor_2pts.p1(), test_lor.p2() - test_lor.p1()) > 0,
           "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR direction");
     // same check, but by relying on LOR conversion functions
@@ -302,8 +324,7 @@ TOF_Tests::test_CListEventROOT_event(CListEventROOT& event)
       check_if_equal(bin, test_bin, "CListEventROOT::get_bin_for_det_pos_pair consistency");
     }
 
-  // swap detector and TOF bin (should therefore be the same)
-  std::cerr << "   Test swapped\n";
+  ////// swap detector and TOF bin (should therefore be the same)
   {
     DetectionPositionPair<> det_pos_swapped(det_pos.pos2(), det_pos.pos1(), -det_pos.timing_pos());
     event.set_detection_position(det_pos_swapped);
@@ -352,9 +373,9 @@ TOF_Tests::test_CListEventROOT_event(CListEventROOT& event)
       LORAs2Points<float> test_lor_swapped(lor_sc_swapped);
       // test if colinear and same direction
       check_if_zero(distance_between_line_and_point(lor_2pts_swapped, test_lor_swapped.p1()),
-                    "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR 1 (swapped)");
+                    "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR distance from point 1 (swapped)");
       check_if_zero(distance_between_line_and_point(lor_2pts_swapped, test_lor_swapped.p2()),
-                    "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR 2 (swapped)");
+                    "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR distance from point 2 (swapped)");
       check(inner_product(lor_2pts_swapped.p2() - lor_2pts_swapped.p1(), test_lor_swapped.p2() - test_lor_swapped.p1()) > 0,
             "CListEventROOT::get_LOR and ProjDataInfo::get_LOR consistency check on LOR direction (swapped)");
     }
