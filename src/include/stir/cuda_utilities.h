@@ -260,6 +260,20 @@ prefetch_to_device(const void* ptr, const std::size_t num_bytes)
   cudaGetLastError();
 }
 
+template <int num_dimensions, typename elemT>
+inline void
+prefetch_to_device(const Array<num_dimensions, elemT>& arr)
+{
+  prefetch_to_device(&*arr.begin_all(), arr.size_all() * sizeof(elemT));
+}
+
+template <typename elemT>
+inline void
+prefetch_to_device(const CuVec<elemT>& vec)
+{
+  prefetch_to_device(vec.data(), vec.size() * sizeof(elemT));
+}
+
 inline void
 prefetch_to_host(const void* ptr, const std::size_t num_bytes)
 {
@@ -282,7 +296,7 @@ device_readable_ptr(const Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp)
 {
   if (onGPU(arr))
     {
-      prefetch_to_device(&*arr.begin_all(), arr.size_all() * sizeof(elemT));
+      prefetch_to_device(arr);
       return &*arr.begin_all();
     }
   array_to_device(tmp, arr);
@@ -298,14 +312,14 @@ device_writable_ptr(Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp, const 
 {
   if (onGPU(arr))
     {
-      prefetch_to_device(&*arr.begin_all(), arr.size_all() * sizeof(elemT));
+      prefetch_to_device(arr);
       return &*arr.begin_all();
     }
   if (copy_in)
     array_to_device(tmp, arr);
   else
     tmp.resize(arr.size_all());
-  prefetch_to_device(tmp.data(), tmp.size() * sizeof(elemT));
+  prefetch_to_device(tmp);
   return tmp.data();
 }
 #endif
