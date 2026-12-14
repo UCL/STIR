@@ -37,6 +37,11 @@
 // default parameters (if any)
 #include "stir/ArrayFwd.h"
 
+#ifdef STIR_WITH_CUDA
+#  include "stir/algebraic_kernels.h"
+#  include <type_traits>
+#endif
+
 START_NAMESPACE_STIR
 class NumericType;
 
@@ -52,6 +57,85 @@ class FullArrayConstIterator;
 #  endif
 
 #endif
+
+#ifdef STIR_WITH_CUDA
+namespace detail
+{
+// Ensuring that only the outermost operation on an Array tries the GPU check
+class ArrayOpGuard
+{
+public:
+  ArrayOpGuard()
+      : outermost(!active())
+  {
+    active() = true;
+  }
+  ~ArrayOpGuard()
+  {
+    if (outermost)
+      active() = false;
+  }
+  bool is_outermost() const { return outermost; }
+
+private:
+  static bool& active()
+  {
+    static thread_local bool a = false;
+    return a;
+  }
+  bool outermost;
+};
+
+// GPU version of *this (op)= x. If it returns false, fallback to the CPU code.
+template <int num_dimensions, typename elemT>
+bool
+try_cuda_assign(CudaOp op, Array<num_dimensions, elemT>& d, const Array<num_dimensions, elemT>& s)
+{
+  if constexpr (std::is_same<elemT, float>::value)
+    {
+      if (d.size_all() == 0 || d.get_index_range() != s.get_index_range() || !d.is_contiguous() || !s.is_contiguous())
+        return false;
+      return cuda_try_binary_assign(op, d.get_full_data_ptr(), s.get_const_full_data_ptr(), d.size_all());
+    }
+  else
+    return false;
+}
+
+// GPU version of *this (op)= a
+template <int num_dimensions, typename elemT>
+bool
+try_cuda_assign(CudaOp op, Array<num_dimensions, elemT>& d, const elemT a)
+{
+  if constexpr (std::is_same<elemT, float>::value)
+    {
+      if (d.size_all() == 0 || !d.is_contiguous())
+        return false;
+      return cuda_try_scalar_assign(op, d.get_full_data_ptr(), a, d.size_all());
+    }
+  else
+    return false;
+}
+
+// GPU version of d = a*x + b*y (must already have checked that the index ranges are equal)
+template <int num_dimensions, typename elemT>
+bool
+try_cuda_xapyb(Array<num_dimensions, elemT>& d,
+               const Array<num_dimensions, elemT>& x,
+               const elemT a,
+               const Array<num_dimensions, elemT>& y,
+               const elemT b)
+{
+  if constexpr (std::is_same<elemT, float>::value)
+    {
+      if (d.size_all() == 0 || !d.is_contiguous() || !x.is_contiguous() || !y.is_contiguous())
+        return false;
+      return cuda_try_xapyb(d.get_full_data_ptr(), x.get_const_full_data_ptr(), y.get_const_full_data_ptr(), a, b, d.size_all());
+    }
+  else
+    return false;
+}
+} // namespace detail
+#endif // STIR_WITH_CUDA
 
 /*!
   \ingroup Array
@@ -286,44 +370,92 @@ public:
   // However, reimplementing them explicitly helps SWIG.
   inline self& operator+=(const self& x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Add, *this, x))
+      return *this;
+#endif
     base_type::operator+=(x);
     return *this;
   }
+
   inline self& operator-=(const self& x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Sub, *this, x))
+      return *this;
+#endif
     base_type::operator-=(x);
     return *this;
   }
+
   inline self& operator*=(const self& x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Mult, *this, x))
+      return *this;
+#endif
     base_type::operator*=(x);
     return *this;
   }
+
   inline self& operator/=(const self& x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Div, *this, x))
+      return *this;
+#endif
     base_type::operator/=(x);
     return *this;
   }
+
   inline self& operator+=(const elemT x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Add, *this, x))
+      return *this;
+#endif
     base_type::operator+=(x);
     return *this;
   }
+
   inline self& operator-=(const elemT x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Sub, *this, x))
+      return *this;
+#endif
     base_type::operator-=(x);
     return *this;
   }
+
   inline self& operator*=(const elemT x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Mult, *this, x))
+      return *this;
+#endif
     base_type::operator*=(x);
     return *this;
   }
+
   inline self& operator/=(const elemT x)
   {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Div, *this, x))
+      return *this;
+#endif
     base_type::operator/=(x);
     return *this;
   }
+
   inline self operator+(const self& x) const
   {
     self c(*this);
@@ -607,6 +739,118 @@ public:
 
   /* Add numerical operators with correct return value, as opposed to those from the base class
    */
+
+  // base type of the operators
+  using base_type::operator+=;
+  using base_type::operator-=;
+  using base_type::operator*=;
+  using base_type::operator/=;
+  using base_type::xapyb;
+
+  // Same as for the n-D Arra. If built with CUDA and the data is a contiguous float array in
+  // GPU-accessible memory (with equal index ranges), the operation runs on the GPU.
+  // Otherwise, it falls back to the NumericVectorWithOffset code.
+  inline self& operator+=(const self& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Add, *this, x))
+      return *this;
+#endif
+    base_type::operator+=(x);
+    return *this;
+  }
+
+  inline self& operator-=(const self& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Sub, *this, x))
+      return *this;
+#endif
+    base_type::operator-=(x);
+    return *this;
+  }
+
+  inline self& operator*=(const self& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Mult, *this, x))
+      return *this;
+#endif
+    base_type::operator*=(x);
+    return *this;
+  }
+
+  inline self& operator/=(const self& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Div, *this, x))
+      return *this;
+#endif
+    base_type::operator/=(x);
+    return *this;
+  }
+
+  inline self& operator+=(const elemT& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Add, *this, x))
+      return *this;
+#endif
+    base_type::operator+=(x);
+    return *this;
+  }
+
+  inline self& operator-=(const elemT& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Sub, *this, x))
+      return *this;
+#endif
+    base_type::operator-=(x);
+    return *this;
+  }
+
+  inline self& operator*=(const elemT& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Mult, *this, x))
+      return *this;
+#endif
+    base_type::operator*=(x);
+    return *this;
+  }
+
+  inline self& operator/=(const elemT& x)
+  {
+#ifdef STIR_WITH_CUDA
+    detail::ArrayOpGuard guard;
+    if (guard.is_outermost() && detail::try_cuda_assign(CudaOp::Div, *this, x))
+      return *this;
+#endif
+    base_type::operator/=(x);
+    return *this;
+  }
+  //@}
+
+  // a*x + b*y (GPU if possible), otherwise falls back to the base-class implementation
+  inline void xapyb(const self& x, const elemT a, const self& y, const elemT b)
+  {
+#ifdef STIR_WITH_CUDA
+    if (this->get_min_index() == x.get_min_index() && this->get_max_index() == x.get_max_index()
+        && this->get_min_index() == y.get_min_index() && this->get_max_index() == y.get_max_index()
+        && detail::try_cuda_xapyb(*this, x, a, y, b))
+      return;
+#endif
+    base_type::xapyb(x, a, y, b);
+  }
+
   //! elem by elem addition
   inline self operator+(const base_type& iv) const;
 

@@ -543,6 +543,10 @@ Array<num_dimensions, elemT>::xapyb(const Array& x, const elemT a, const Array& 
   this->check_state();
   if ((this->get_index_range() != x.get_index_range()) || (this->get_index_range() != y.get_index_range()))
     error("Array::xapyb: index ranges don't match");
+#ifdef STIR_WITH_CUDA
+  if (detail::try_cuda_xapyb(*this, x, a, y, b))
+    return;
+#endif
 
   typename Array::full_iterator this_iter = this->begin_all();
   typename Array::const_full_iterator x_iter = x.begin_all();

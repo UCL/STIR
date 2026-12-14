@@ -33,16 +33,13 @@
 #include "stir/is_null_ptr.h"
 #include "stir/numerics/norm.h"
 #include "stir/format.h"
-#ifdef STIR_WITH_CUDA
-#  include "stir/cuda_utilities.h"
-#endif
 #include "stir/error.h"
 #include <iostream>
 #include <cstring>
 #include <algorithm>
-#include <memory>
-#include "stir/algebraic_kernels.h"
-#include "stir/cuda_utilities.h"
+#ifdef STIR_WITH_CUDA
+#  include "stir/cuda_utilities.h"
+#endif
 
 using std::string;
 using std::streamoff;
@@ -115,8 +112,6 @@ ProjDataInMemory::create_buffer(const bool initialise_with_0)
   this->buffer.resize(0, this->size_all() - 1, initialise_with_0);
 #endif
 }
-
-////////////////////////////////////////////////////////
 
 ///////////////// /set functions
 
@@ -382,7 +377,7 @@ ProjDataInMemory::ProjDataInMemory(const ProjData& proj_data)
 ProjDataInMemory::ProjDataInMemory(const ProjDataInMemory& proj_data)
     : ProjDataInMemory(proj_data.get_exam_info_sptr(), proj_data.get_proj_data_info_sptr()->create_shared_clone(), false)
 {
-  stir::copy(this->buffer, proj_data.buffer);
+  std::copy(proj_data.begin_all(), proj_data.end_all(), this->begin_all());
 }
 
 shared_ptr<ProjDataInMemory>
@@ -437,13 +432,9 @@ ProjDataInMemory&
 ProjDataInMemory::operator+=(const base_type& v)
 {
   if (auto vp = dynamic_cast<const ProjDataInMemory*>(&v))
-    {
-      stir::add_assign(this->buffer, vp->buffer);
-    }
+    this->buffer += vp->buffer;
   else
-    {
-      base_type::operator+=(v);
-    }
+    base_type::operator+=(v);
 
   return *this;
 }
@@ -452,14 +443,9 @@ ProjDataInMemory&
 ProjDataInMemory::operator-=(const base_type& v)
 {
   if (auto vp = dynamic_cast<const ProjDataInMemory*>(&v))
-    {
-      stir::sub_assign(this->buffer, vp->buffer);
-    }
+    this->buffer -= vp->buffer;
   else
-    {
-      base_type::operator-=(v);
-    }
-
+    base_type::operator-=(v);
   return *this;
 }
 
@@ -467,14 +453,9 @@ ProjDataInMemory&
 ProjDataInMemory::operator*=(const base_type& v)
 {
   if (auto vp = dynamic_cast<const ProjDataInMemory*>(&v))
-    {
-      stir::mult_assign(this->buffer, vp->buffer);
-    }
+    this->buffer *= vp->buffer;
   else
-    {
-      base_type::operator*=(v);
-    }
-
+    base_type::operator*=(v);
   return *this;
 }
 
@@ -482,13 +463,9 @@ ProjDataInMemory&
 ProjDataInMemory::operator/=(const base_type& v)
 {
   if (auto vp = dynamic_cast<const ProjDataInMemory*>(&v))
-    {
-      stir::div_assign(this->buffer, vp->buffer);
-    }
+    this->buffer /= vp->buffer;
   else
-    {
-      base_type::operator/=(v);
-    }
+    base_type::operator/=(v);
 
   return *this;
 }
@@ -525,7 +502,6 @@ ProjDataInMemory
 ProjDataInMemory::operator+(const ProjDataInMemory& iv) const
 {
   ProjDataInMemory c(*this);
-  std::cout << "operator+ called\n";
   return c += iv;
 }
 
@@ -587,7 +563,6 @@ ProjDataInMemory::axpby(const float a, const ProjData& x, const float b, const P
 void
 ProjDataInMemory::xapyb(const ProjData& x, const float a, const ProjData& y, const float b)
 {
-
   // To use this method, we require that all three proj data be ProjDataInMemory
   // So cast them. If any null pointers, fall back to default functionality
   const ProjDataInMemory* x_pdm = dynamic_cast<const ProjDataInMemory*>(&x);
@@ -599,11 +574,25 @@ ProjDataInMemory::xapyb(const ProjData& x, const float a, const ProjData& y, con
       return;
     }
 
+  // Else, all are ProjDataInMemory
+
   // First check that info match
   if (*get_proj_data_info_sptr() != *x.get_proj_data_info_sptr() || *get_proj_data_info_sptr() != *y.get_proj_data_info_sptr())
     error("ProjDataInMemory::xapyb: ProjDataInfo don't match");
 
-  stir::xapyb(this->buffer, x_pdm->buffer, y_pdm->buffer, a, b);
+#if 0
+    // Get number of elements
+    const std::size_t numel = size_all();
+
+    float *buffer = this->buffer.get();
+    const float *x_buffer = x_pdm->buffer.get();
+    const float *y_buffer = y_pdm->buffer.get();
+
+    for (unsigned i=0; i<numel; ++i)
+        buffer[i] = a*x_buffer[i] + b*y_buffer[i];
+#else
+  this->buffer.xapyb(x_pdm->buffer, a, y_pdm->buffer, b);
+#endif
 }
 
 void

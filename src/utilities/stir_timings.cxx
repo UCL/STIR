@@ -65,11 +65,13 @@ static void
 print_usage_and_exit()
 {
   std::cerr << "\nUsage:\nstir_timings [--name some_string] [--threads num_threads] [--runs num_runs]\\\n"
-            << "\t[--skip-BB 1] [--skip-PP 1] [--skip-PMRT 1] [--skip-priors 1]\\\n"
+            << "\t[--skip-BB 1] [--skip-PP 1] [--skip-PMRT 1] [--skip-priors 1] [--cpu-touch 1]\\\n"
             << "\t[--projector_par_filename parfile]\\\n"
             << "\t[--image image_filename]\\\n"
             << "\t--template-projdata template_proj_data_filename\n\n"
-            << "skip BB: basic building blocks; PP: Parallelproj; PMRT: ray-tracing matrix; priors: prior timing\n\n"
+            << "skip BB: basic building blocks; PP: Parallelproj; PMRT: ray-tracing matrix; priors: prior timing\n"
+            << "cpu-touch: in the prior timings, write the image (and input) on the CPU before each call and read the\n"
+            << "  output after it, as a reconstruction does (matters for CUDA managed memory)\n\n"
             << "Timings are reported to stdout as:\n"
             << "name\ttiming_name\tCPU_time_in_ms\twall-clock_time_in_ms\n";
   std::cerr << "\nExample projector-pair par-file (the following corresponds to the PMRT configuration normally used)\n"
@@ -100,6 +102,7 @@ public:
   bool skip_PMRT;   //! skip ProjMatrixByBinUsingRayTracing
   bool skip_PP;     //! skip Parallelproj
   bool skip_priors; //! skip GeneralisedPrior
+  bool cpu_touch;   //! touch images on the CPU around each prior call
   // variables used for running timings
   shared_ptr<VoxelsOnCartesianGrid<float>> image_sptr;
   shared_ptr<VoxelsOnCartesianGrid<float>> input_sptr;
@@ -360,9 +363,30 @@ public:
     delete im;
   }
 
+  //! If cpu_touch is set, write (or read) one value per memory page, as a reconstruction does when it
+  //! updates the image on the CPU (or reads the result). With CUDA managed memory this makes the pages
+  //! move between CPU and GPU, so their cost is included in the timings.
+  void touch_pages(Array<3, float>& a, const bool write)
+  {
+    if (!this->cpu_touch)
+      return;
+    volatile float* p = a.get_full_data_ptr();
+    const std::size_t n = a.size_all();
+    for (std::size_t i = 0; i < n; i += 4096 / sizeof(float))
+      {
+        if (write)
+          p[i] = p[i];
+        else
+          (void)p[i];
+      }
+    a.release_full_data_ptr();
+  }
+
   void prior_grad()
   {
+    this->touch_pages(*this->image_sptr, true);
     this->prior_sptr->compute_gradient(*this->output_sptr, *this->image_sptr);
+    this->touch_pages(*this->output_sptr, false);
   }
 
   void prior_grad_times_input()
@@ -376,6 +400,7 @@ public:
   {
     // auto v = this->prior_sptr->compute_value(*this->image_sptr);
     // v += 2; // to avoid compiler warning about unused variable
+    this->touch_pages(*this->image_sptr, true);
     this->prior_sptr->compute_value(*this->image_sptr);
   }
 
@@ -388,7 +413,10 @@ public:
 
   void prior_hessian_times_input()
   {
+    this->touch_pages(*this->image_sptr, true);
+    this->touch_pages(*this->input_sptr, true);
     this->prior_sptr->accumulate_Hessian_times_input(*this->output_sptr, *this->image_sptr, *this->input_sptr);
+    this->touch_pages(*this->output_sptr, false);
   }
 
   void prior_hessian_diag()
@@ -736,6 +764,7 @@ main(int argc, char** argv)
   bool skip_PMRT = false;
   bool skip_PP = false;
   bool skip_priors = false;
+  bool cpu_touch = false;
   // prefix output with this string
   std::string name;
 
@@ -761,6 +790,8 @@ main(int argc, char** argv)
         skip_PP = std::atoi(argv[1]) != 0;
       else if (!strcmp(argv[0], "--skip-priors"))
         skip_priors = std::atoi(argv[1]) != 0;
+      else if (!strcmp(argv[0], "--cpu-touch"))
+        cpu_touch = std::atoi(argv[1]) != 0;
       else if (!strcmp(argv[0], "--projector_par_filename"))
         projector_par_filename = argv[1];
       else
@@ -781,6 +812,7 @@ main(int argc, char** argv)
   timings.skip_PMRT = skip_PMRT;
   timings.skip_PP = skip_PP;
   timings.skip_priors = skip_priors;
+  timings.cpu_touch = cpu_touch;
   if (!projector_par_filename.empty())
     {
       KeyParser parser;
