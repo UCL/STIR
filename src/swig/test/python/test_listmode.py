@@ -15,6 +15,7 @@
 #%% Initial imports
 import stir
 import os
+import pytest
 
 #%% read file
 # location of script
@@ -32,9 +33,7 @@ def test_get_record():
         lm=stir.ListModeData.read_from_file(os.path.join(loc, filename))
         proj_data_info = lm.get_proj_data_info()
     except RuntimeError:
-        print(f"Could not open {filename}")
-        print("ROOT support not enabled?")
-        return
+        pytest.skip(f"Could not open {filename} (ROOT support not enabled?)")
 
     record = lm.get_empty_record()
     b = stir.Bin()
