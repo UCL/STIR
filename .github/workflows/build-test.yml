@@ -118,17 +118,6 @@ jobs:
           ROOT: "OFF"
           ITK: "ON"
           PETSIRD: "OFF"
-        - os: ubuntu-24.04
-          compiler: gcc
-          # currently CUDA doesn't support gcc 14 yet
-          compiler_version: 13
-          cuda_version: "12.6.1"
-          BUILD_FLAGS: "-DSTIR_OPENMP=ON -DCMAKE_CXX_STANDARD=17"
-          BUILD_TYPE: "Release"
-          parallelproj: "ON"
-          ROOT: "OFF"
-          ITK: "ON"
-          PETSIRD: "OFF"
         - os: macOS-latest
           compiler: gcc
           # compiler_version: 11
@@ -167,7 +156,7 @@ jobs:
 
     name: ${{ matrix.os }}-${{ matrix.compiler }}${{ matrix.compiler_version }}-cuda${{ matrix.cuda_version }}-${{ matrix.BUILD_TYPE }}-petsird=${{ matrix.PETSIRD}}-pp=${{ matrix.parallelproj }}-ROOT=${{ matrix.ROOT }}
 
-    steps:
+    steps: &build_steps
     - uses: actions/checkout@v7
       with:
         submodules: recursive
@@ -270,7 +259,7 @@ jobs:
           set -ex
 
           case ${{matrix.os}} in
-            (ubuntu*)
+            (ubuntu* | self-hosted*)
               sudo apt update
               # install compiler
               if test 'XX${{ matrix.compiler }}' = 'XXclang'; then
@@ -372,7 +361,7 @@ jobs:
           # we'll install some dependencies with shared libraries, so need to let the OS know# DEBUGXXXX
           # thisroot.sh also modified the path, so save that for the recon_test_pack
           case ${{matrix.os}} in
-            (ubuntu*)
+            (ubuntu* | self-hosted*)
               #echo LD_LIBRARY_PATH="${CMAKE_INSTALL_PREFIX}/lib:${LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
               echo PATH="$PATH" >> $GITHUB_ENV
               ;;
@@ -459,7 +448,7 @@ jobs:
           cd ${GITHUB_WORKSPACE}/build
           # find test exclusions. Complicated due to need of single -E argument and | pattern
           if test "${{matrix.cuda_version}}" != "0"; then
-              # No CUDA drivers on GitHub Actions
+              # added when CI had no CUDA drivers; still excluded as unvalidated on the self-hosted runner (#1764)
               EXCLUDE="parallelproj|test_blocks_on_cylindrical_projectors"
           fi
           # don't run all of them in Debug mode as it takes too long
@@ -597,3 +586,26 @@ jobs:
               python recon_demo_gradient.py
               ;;
           esac
+
+  # CUDA build & tests on the self-hosted GPU runner, where the CUDA tests can actually run (see #1764).
+  # Steps are shared with the job above via a YAML anchor (supported by GitHub Actions since 2025-09).
+  build_cuda:
+    defaults:
+      run:
+        shell: 'bash -leo pipefail {0}'
+    name: ${{ matrix.os }}-${{ matrix.compiler }}${{ matrix.compiler_version }}-cuda${{ matrix.cuda_version }}-${{ matrix.BUILD_TYPE }}-petsird=${{ matrix.PETSIRD}}-pp=${{ matrix.parallelproj }}-ROOT=${{ matrix.ROOT }}
+    runs-on: [self-hosted, cuda]
+    strategy:
+      matrix:
+        include:
+        - os: self-hosted
+          compiler: gcc
+          compiler_version: 14
+          cuda_version: "12.8.1"
+          BUILD_FLAGS: "-DSTIR_OPENMP=ON -DCMAKE_CXX_STANDARD=17"
+          BUILD_TYPE: "Release"
+          parallelproj: "ON"
+          ROOT: "OFF"
+          ITK: "ON"
+          PETSIRD: "OFF"
+    steps: *build_steps

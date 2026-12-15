@@ -51,6 +51,13 @@ CUDACXXTests::run_tests()
   a.fill(5);
   check_if_equal(a.size(), std::size_t(2), "CuAlloc-backed Array size");
   check_if_equal(a[1], 5, "CuAlloc-backed Array element");
+
+#if defined(STIR_WITH_CUDA)
+  // allocate_buffer must return zero-filled storage on both allocation paths
+  auto buf = allocate_buffer<float>(4);
+  for (std::size_t i = 0; i < 4; i++)
+    check_if_equal(buf[i], 0.F, "allocate_buffer zero-fill");
+#endif
 }
 
 END_NAMESPACE_STIR
