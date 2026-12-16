@@ -13,7 +13,9 @@
 # set ${dir} to the target-name of the library and ${dir_LIB_SOURCES}
 # to its sources
 
-add_library(${dir} ${${dir_LIB_SOURCES}}    )
+add_library(${dir} ${${dir_LIB_SOURCES}})
+set_target_properties(${dir} PROPERTIES
+     VERSION ${PROJECT_VERSION} SOVERSION ${PROJECT_VERSION_MAJOR})
 target_include_directories(${dir} PUBLIC 
   $<BUILD_INTERFACE:${STIR_INCLUDE_DIR}>
   $<INSTALL_INTERFACE:${STIR_INCLUDE_INSTALL_DIR}>)
