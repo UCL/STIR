@@ -108,7 +108,8 @@ try_cuda_assign(CudaOp op, Array<num_dimensions, elemT>& d, const Array<num_dime
 {
   if constexpr (std::is_same<elemT, float>::value)
     {
-      if (&d == &s)
+      // comparing underlying (possibly shared) buffers
+      if (&*d.begin_all() == &*s.begin_all())
         return false;
       if (d.size_all() == 0 || d.get_index_range() != s.get_index_range() || !d.is_contiguous() || !s.is_contiguous())
         return false;
@@ -152,7 +153,8 @@ try_cuda_xapyb(Array<num_dimensions, elemT>& d,
 {
   if constexpr (std::is_same<elemT, float>::value)
     {
-      if (&x == &d || &y == &d || &x == &y)
+      // comparing underlying (possibly shared) buffers
+      if (&*x.begin_all() == &*d.begin_all() || &*y.begin_all() == &*d.begin_all() || &*x.begin_all() == &*y.begin_all())
         return false;
       if (d.size_all() == 0 || !d.is_contiguous() || !x.is_contiguous() || !y.is_contiguous())
         return false;
