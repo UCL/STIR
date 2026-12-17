@@ -70,6 +70,13 @@
       <br>
       <a href=https://github.com/UCL/STIR/pull/1810>PR #1810</a>, fixing <a href=https://github.com/UCL/STIR/issues/1720>issue #1720</a>.
     </li>
+    <li>
+      fix the value of the list-mode objective function
+      (<code>PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin</code>):
+      the log term had the wrong sign and the sensitivity term was missing (since STIR 6.1). The gradient was correct.
+      <br>
+      Fixing <a href=https://github.com/UCL/STIR/issues/1815>issue #1815</a>.
+    </li>
  </ul>
 
   <h3>New functionality</h3>

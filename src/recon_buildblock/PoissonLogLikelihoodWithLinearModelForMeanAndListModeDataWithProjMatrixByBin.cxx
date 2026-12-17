@@ -771,7 +771,7 @@ LM_gradient_and_value(DiscretisedDensity<3, float>& output_image,
         {
           assert(value_ptr);
           const auto num = measured_bin.get_bin_value();
-          *value_ptr -= num * log(double(num / max_quotient));
+          *value_ptr += num * log(double(num / max_quotient));
           return;
         }
     }
@@ -783,7 +783,7 @@ LM_gradient_and_value(DiscretisedDensity<3, float>& output_image,
       row.back_project(output_image, fwd_bin);
     }
   if (do_value)
-    *value_ptr -= measured_bin.get_bin_value() * log(double(fwd));
+    *value_ptr += measured_bin.get_bin_value() * log(double(fwd));
 }
 
 /* Hessian
@@ -901,10 +901,10 @@ PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin<
       if (stop)
         break;
     }
-  std::inner_product(current_estimate.begin_all_const(),
-                     current_estimate.end_all_const(),
-                     this->get_subset_sensitivity(subset_num).begin_all_const(),
-                     accum);
+  accum -= std::inner_product(current_estimate.begin_all_const(),
+                              current_estimate.end_all_const(),
+                              this->get_subset_sensitivity(subset_num).begin_all_const(),
+                              0.);
   return accum;
 }
 
