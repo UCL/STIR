@@ -221,24 +221,32 @@ concurrent_managed_access()
 // otherwise in plain host memory (kernels then use explicit-copy device_readable_ptr etc)
 template <class elemT>
 std::shared_ptr<elemT[]>
-allocate_buffer(const std::size_t size)
+allocate_buffer(const std::size_t size, bool initialise_with_0 = true)
 {
   if (concurrent_managed_access())
     {
       // `std::allocate_shared<elemT[]>` would need C++20
       CuAlloc<elemT> alloc;
       elemT* const ptr = alloc.allocate(size);
-      // zero-fill like `Array(range)` & `make_shared<elemT[]>`
-      const cudaError_t err = cudaMemset(ptr, 0, size * sizeof(elemT));
-      if (err != cudaSuccess)
+      if (initialise_with_0)
         {
-          alloc.deallocate(ptr, size);
-          throw std::runtime_error(cudaGetErrorString(err));
+          // zero-fill like `Array(range)` & `make_shared<elemT[]>`
+          const cudaError_t err = cudaMemset(ptr, 0, size * sizeof(elemT));
+          if (err != cudaSuccess)
+            {
+              alloc.deallocate(ptr, size);
+              throw std::runtime_error(cudaGetErrorString(err));
+            }
         }
       return std::shared_ptr<elemT[]>(ptr, [size](elemT* p) { CuAlloc<elemT>{}.deallocate(p, size); });
     }
-  // `std::make_shared<elemT[]>` would need C++20; value-init zero-fills
-  return std::shared_ptr<elemT[]>(new elemT[size](), std::default_delete<elemT[]>());
+  if (initialise_with_0)
+    {
+      // `std::make_shared<elemT[]>` would need C++20; the () value-initialises, zeroing floats like `Array(range)`
+      return std::shared_ptr<elemT[]>(new elemT[size](), std::default_delete<elemT[]>());
+    }
+  // default-init leaves scalars indeterminate
+  return std::shared_ptr<elemT[]>(new elemT[size], std::default_delete<elemT[]>());
 }
 
 // Does nothing for Windows/WSL2 (lack full unified memory) or non-managed pointers

@@ -66,6 +66,13 @@ CUDACXXTests::run_tests()
   inplace += inplace;
   for (std::size_t i = 0; i < 3; i++)
     check_if_equal(inplace[i], 2.F * (i + 1), "in-place += should fallback to CPU");
+
+  // initialise_with_0=false
+  auto buf_uninit = allocate_buffer<float>(3, false);
+  for (std::size_t i = 0; i < 3; i++)
+    buf_uninit[i] = static_cast<float>(i + 1);
+  for (std::size_t i = 0; i < 3; i++)
+    check_if_equal(buf_uninit[i], static_cast<float>(i + 1), "allocate_buffer(initialise_with_0=false)");
 #endif
 }
 
