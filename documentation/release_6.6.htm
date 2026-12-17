@@ -141,6 +141,23 @@
       <br>
       <a href=https://github.com/UCL/STIR/pull/1798>PR #1798</a>.
     </li>
+    <li>
+      STIR is now always built with <code>CMAKE_POSITION_INDEPENDENT_CODE=ON</code>.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1818>PR #1818</a>.
+    </li>
+    <li>
+      Shared libraries are now installed with version numbers. Debug libraries are installed with a "d" suffix.
+      This should be transparent to the user.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1818>PR #1818</a>.
+    </li>
+    <li>
+      STIR's installed files now embed a relative RPATH, so they find STIR's libraries
+      without needing <code>LD_LIBRARY_PATH</code>, and the install tree can be moved.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1818>PR #1818</a>.
+    </li>
   </ul>
 
   <h3>Known problems</h3>
