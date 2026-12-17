@@ -369,15 +369,12 @@ jobs:
              echo CMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH" >> "$GITHUB_ENV"
           fi
 
-          # we'll install some dependencies with shared libraries, so need to let the OS know# DEBUGXXXX
           # thisroot.sh also modified the path, so save that for the recon_test_pack
           case ${{matrix.os}} in
             (ubuntu*)
-              #echo LD_LIBRARY_PATH="${CMAKE_INSTALL_PREFIX}/lib:${LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
               echo PATH="$PATH" >> $GITHUB_ENV
               ;;
             (macOS*)
-              #echo DYLD_FALLBACK_LIBRARY_PATH="${CMAKE_INSTALL_PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" >> "$GITHUB_ENV"
               echo PATH="$PATH" >> $GITHUB_ENV
               ;;
             (windows*)
@@ -408,8 +405,6 @@ jobs:
           if test -n "$CONDA_PREFIX"; then
               CMAKE_BUILD_FLAGS="${CMAKE_BUILD_FLAGS} -DHDF5_ROOT=${CONDA_PREFIX}"
           fi
-          # Let CMake install with RPATH enable. Include our installation path as that's where parallelproj will be.
-          CMAKE_BUILD_FLAGS="${CMAKE_BUILD_FLAGS} -DCMAKE_INSTALL_RPATH_USE_LINK_PATH:BOOL=TRUE -DCMAKE_INSTALL_RPATH:PATH=${CMAKE_INSTALL_PREFIX}/lib"
           # store for re-use in other steps
           echo CMAKE_BUILD_FLAGS="${CMAKE_BUILD_FLAGS}" >> $GITHUB_ENV
 
@@ -525,7 +520,8 @@ jobs:
           # build and run C++/using_installed_STIR
           PATH=${CMAKE_INSTALL_PREFIX}/bin:$PATH
           cd ${GITHUB_WORKSPACE}/examples/C++/using_installed_STIR
-          cmake -S . -B build/  -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_INSTALL_PREFIX} ${CMAKE_BUILD_FLAGS}
+          # this is a separate project, so it needs the RPATH flags itself
+          cmake -S . -B build/  -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_INSTALL_PREFIX} ${CMAKE_BUILD_FLAGS} -DCMAKE_INSTALL_RPATH_USE_LINK_PATH:BOOL=TRUE -DCMAKE_INSTALL_RPATH:PATH=${CMAKE_INSTALL_PREFIX}/lib
           cmake --build build/ --config Release  --target install
           # run demo
           demo_create_image

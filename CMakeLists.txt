@@ -84,6 +84,19 @@ set(STIR_CONFIG_DIR "${CMAKE_INSTALL_PREFIX}/share/${STIR_VERSION_MM}/config")
 # include files
 set(STIR_INCLUDE_INSTALL_DIR "include/${STIR_VERSION_MM}")
 
+####### RPATH
+# allow finding STIR's libraries (lib/ is under prefix) without LD_LIBRARY_PATH.
+# $ORIGIN & @loader_path = directory of the installed file
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+if(APPLE)
+  set(STIR_RPATH_ORIGIN "@loader_path")
+elseif(UNIX)
+  set(STIR_RPATH_ORIGIN "$ORIGIN")
+endif()
+if(STIR_RPATH_ORIGIN)
+  set(CMAKE_INSTALL_RPATH "${STIR_RPATH_ORIGIN}/../lib")
+endif()
+
 ####### External packages
 # Note: we need to have the find_package statements in the top-level CMakeLists.txt
 # such that we can use it in STIRConfig.cmake.in (see below).
