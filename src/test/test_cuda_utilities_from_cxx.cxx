@@ -57,6 +57,15 @@ CUDACXXTests::run_tests()
   auto buf = allocate_buffer<float>(4);
   for (std::size_t i = 0; i < 4; i++)
     check_if_equal(buf[i], 0.F, "allocate_buffer zero-fill");
+
+  // in-place element-wise CPU fallback (GPU would race)
+  auto buf_inplace = allocate_buffer<float>(3);
+  Array<1, float> inplace(3, buf_inplace);
+  for (std::size_t i = 0; i < 3; i++)
+    inplace[i] = static_cast<float>(i + 1);
+  inplace += inplace;
+  for (std::size_t i = 0; i < 3; i++)
+    check_if_equal(inplace[i], 2.F * (i + 1), "in-place += should fallback to CPU");
 #endif
 }
 
