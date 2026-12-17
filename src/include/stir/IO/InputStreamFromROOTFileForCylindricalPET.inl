@@ -28,7 +28,7 @@ InputStreamFromROOTFileForCylindricalPET::get_num_rings() const
   const int above_rsector_z = repeater_description.get_z_repeater_above_rsector();
 
   return static_cast<int>(above_rsector_z * this->crystal_repeater_z * this->module_repeater_z * this->submodule_repeater_z)
-         + (repeater_description.simplify_upwards ? above_rsector_z * num_virtual_axial_crystals_per_block - 1 : 0);
+         + (repeater_description.simplify_upwards ? (above_rsector_z - 1) * num_virtual_axial_crystals_per_block : 0);
 }
 
 int
@@ -38,7 +38,7 @@ InputStreamFromROOTFileForCylindricalPET::get_num_dets_per_ring() const
     return static_cast<int>(this->rsector_repeater * this->module_repeater_y * this->submodule_repeater_y
                             * this->crystal_repeater_y);
 
-  return (this->rsector_repeater + num_virtual_transaxial_crystals_per_block - 1)
+  return this->rsector_repeater * num_virtual_transaxial_crystals_per_block
          + (repeater_description.tangential_axis == 0
                 ? static_cast<int>(this->rsector_repeater * this->module_repeater_x * this->submodule_repeater_x
                                    * this->crystal_repeater_x)
