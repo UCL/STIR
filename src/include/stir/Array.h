@@ -86,6 +86,21 @@ private:
   bool outermost;
 };
 
+// Runs `func` on deletion & when an exception unwinds.
+// replaces `std::scope_exit` (missing in C++17).
+template <class F>
+struct ScopeGuard
+{
+  explicit ScopeGuard(F f)
+      : func(f)
+  {}
+  ~ScopeGuard() { func(); }
+  ScopeGuard(const ScopeGuard&) = delete;
+  ScopeGuard& operator=(const ScopeGuard&) = delete;
+
+  F func;
+};
+
 // GPU version of *this (op)= x. If it returns false, fallback to the CPU code.
 template <int num_dimensions, typename elemT>
 bool
@@ -99,10 +114,11 @@ try_cuda_assign(CudaOp op, Array<num_dimensions, elemT>& d, const Array<num_dime
         return false;
       elemT* dst = d.get_full_data_ptr();
       const elemT* src = s.get_const_full_data_ptr();
-      const bool success = cuda_try_binary_assign(op, dst, src, d.size_all());
-      d.release_full_data_ptr();
-      s.release_const_full_data_ptr();
-      return success;
+      const ScopeGuard guard{ [&] {
+        d.release_full_data_ptr();
+        s.release_const_full_data_ptr();
+      } };
+      return cuda_try_binary_assign(op, dst, src, d.size_all());
     }
   else
     return false;
@@ -118,9 +134,8 @@ try_cuda_assign(CudaOp op, Array<num_dimensions, elemT>& d, const elemT a)
       if (d.size_all() == 0 || !d.is_contiguous())
         return false;
       elemT* dst = d.get_full_data_ptr();
-      const bool success = cuda_try_scalar_assign(op, dst, a, d.size_all());
-      d.release_full_data_ptr();
-      return success;
+      const ScopeGuard guard{ [&] { d.release_full_data_ptr(); } };
+      return cuda_try_scalar_assign(op, dst, a, d.size_all());
     }
   else
     return false;
@@ -144,11 +159,12 @@ try_cuda_xapyb(Array<num_dimensions, elemT>& d,
       elemT* dst = d.get_full_data_ptr();
       const elemT* x_ptr = x.get_const_full_data_ptr();
       const elemT* y_ptr = y.get_const_full_data_ptr();
-      const bool success = cuda_try_xapyb(dst, x_ptr, y_ptr, a, b, d.size_all());
-      d.release_full_data_ptr();
-      x.release_const_full_data_ptr();
-      y.release_const_full_data_ptr();
-      return success;
+      const ScopeGuard guard{ [&] {
+        d.release_full_data_ptr();
+        x.release_const_full_data_ptr();
+        y.release_const_full_data_ptr();
+      } };
+      return cuda_try_xapyb(dst, x_ptr, y_ptr, a, b, d.size_all());
     }
   else
     return false;
