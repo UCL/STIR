@@ -175,7 +175,7 @@ jobs:
               ;;
            esac
 
-    - if: matrix.cuda_version != '0'
+    - if: matrix.cuda_version != '0' && matrix.os != 'self-hosted'
       uses: Jimver/cuda-toolkit@v0.2.35
       id: cuda-toolkit
       with:
@@ -259,7 +259,7 @@ jobs:
           set -ex
 
           case ${{matrix.os}} in
-            (ubuntu* | self-hosted*)
+            (ubuntu*)
               sudo apt update
               # install compiler
               if test 'XX${{ matrix.compiler }}' = 'XXclang'; then
@@ -447,10 +447,7 @@ jobs:
           set -vx
           cd ${GITHUB_WORKSPACE}/build
           # find test exclusions. Complicated due to need of single -E argument and | pattern
-          if test "${{matrix.cuda_version}}" != "0"; then
-              # added when CI had no CUDA drivers; still excluded as unvalidated on the self-hosted runner (#1764)
-              EXCLUDE="parallelproj|test_blocks_on_cylindrical_projectors"
-          fi
+
           # don't run all of them in Debug mode as it takes too long
           if test ${BUILD_TYPE} = Debug; then
               # Also excluding test_PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin
@@ -587,8 +584,6 @@ jobs:
               ;;
           esac
 
-  # CUDA build & tests on the self-hosted GPU runner, where the CUDA tests can actually run (see #1764).
-  # Steps are shared with the job above via a YAML anchor (supported by GitHub Actions since 2025-09).
   build_cuda:
     defaults:
       run:
@@ -601,11 +596,11 @@ jobs:
         - os: self-hosted
           compiler: gcc
           compiler_version: 14
-          cuda_version: "12.8.1"
+          cuda_version: "12.9"
           BUILD_FLAGS: "-DSTIR_OPENMP=ON -DCMAKE_CXX_STANDARD=17"
           BUILD_TYPE: "Release"
           parallelproj: "ON"
-          ROOT: "OFF"
+          ROOT: "ON"
           ITK: "ON"
-          PETSIRD: "OFF"
+          PETSIRD: "ON"
     steps: *build_steps
