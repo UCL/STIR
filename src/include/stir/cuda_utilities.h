@@ -307,6 +307,7 @@ device_readable_ptr(const Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp)
       prefetch_to_device(arr);
       return &*arr.begin_all();
     }
+  tmp.resize(arr.size_all());
   array_to_device(tmp, arr);
   return tmp.data();
 }
@@ -323,10 +324,9 @@ device_writable_ptr(Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp, const 
       prefetch_to_device(arr);
       return &*arr.begin_all();
     }
+  tmp.resize(arr.size_all());
   if (copy_in)
     array_to_device(tmp, arr);
-  else
-    tmp.resize(arr.size_all());
   prefetch_to_device(tmp);
   return tmp.data();
 }

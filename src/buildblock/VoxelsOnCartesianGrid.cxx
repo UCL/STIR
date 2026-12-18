@@ -45,7 +45,6 @@
 #include "stir/error.h"
 #include "stir/format.h"
 #ifdef STIR_WITH_CUDA
-#  include <cuda_runtime.h>
 #  include "stir/cuda_utilities.h"
 #endif
 

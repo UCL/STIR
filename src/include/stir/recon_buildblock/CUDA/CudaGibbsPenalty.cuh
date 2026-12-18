@@ -716,14 +716,6 @@ CudaGibbsPenalty<elemT, PotentialT>::set_up(shared_ptr<const DiscretisedDensity<
   threads_per_block = block_dim.x * block_dim.y * block_dim.z;
   shared_mem_bytes = threads_per_block * sizeof(elemT);
 
-  // Probably some of these pre-allocations are not needed now
-  // Pre-allocate GPU memory for current image estimate
-  //d_image_data.resize(target_sptr->size_all());
-
-  // Pre-allocate GPU memory for input data
-  //d_input_data.resize(target_sptr->size_all());
-  //
-
   // Pre-allocate GPU memory for outputs
   d_scalar.resize(1);
 
