@@ -46,7 +46,7 @@ public:
   }
   elemT scalar_v;
   std::vector<elemT> vector_v;
-  bool operator==(TestKP& other) const
+  bool operator==(const TestKP& other) const
   {
     return scalar_v == other.scalar_v && std::equal(vector_v.begin(), vector_v.end(), other.vector_v.begin());
   }

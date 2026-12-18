@@ -121,8 +121,7 @@ zoom_viewgrams(RelatedViewgrams<float>& in_viewgrams,
 
   shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(in_viewgrams.get_symmetries_ptr()->clone());
 
-  RelatedViewgrams<float> out_viewgrams = new_proj_data_info_arccorr_sptr->get_empty_related_viewgrams(
-      in_viewgrams.get_basic_view_segment_num(), symmetries_sptr, false, in_viewgrams.get_basic_timing_pos_num());
+  RelatedViewgrams<float> out_viewgrams(new_proj_data_info_sptr, symmetries_sptr, in_viewgrams.get_basic_viewgram_indices());
 
   {
     RelatedViewgrams<float>::iterator out_iter = out_viewgrams.begin();
@@ -158,8 +157,7 @@ zoom_viewgram(Viewgram<float>& in_view,
 
   new_proj_data_info_arccorr_sptr->set_tangential_sampling(new_proj_data_info_arccorr_sptr->get_tangential_sampling() / zoom);
 
-  Viewgram<float> out_view = new_proj_data_info_arccorr_sptr->get_empty_viewgram(
-      in_view.get_view_num(), in_view.get_segment_num(), false, in_view.get_timing_pos_num());
+  Viewgram<float> out_view(new_proj_data_info_sptr, in_view.get_viewgram_indices());
 
   zoom_viewgram(out_view, in_view, x_offset_in_mm, y_offset_in_mm);
 

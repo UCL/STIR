@@ -270,7 +270,7 @@ jobs:
               fi
 
               # other dependencies
-              sudo apt install -y cmake libboost-dev libhdf5-serial-dev swig python3-dev nlohmann-json3-dev ninja-build
+              sudo apt install -y libboost-dev libhdf5-serial-dev swig python3-dev nlohmann-json3-dev ninja-build
               if test "${{matrix.ITK}}XX" == "ONXX"; then
                 sudo apt install -y libinsighttoolkit5-dev
               fi
@@ -317,14 +317,14 @@ jobs:
               python -m pip install numpy pytest matplotlib
               ;;
             (*)
-              python -m pip install numpy pytest matplotlib
+              python -m pip install numpy pytest matplotlib 'cmake>=3.31'
               ;;
           esac
 
           if test "${{matrix.parallelproj}}XX" == "ONXX"; then
              git clone --depth 200 https://github.com/KUL-recon-lab/libparallelproj/
              cd libparallelproj
-             git checkout v2.0.7
+             git checkout v3.0.0
              mkdir build
              cd build
              if test "${{matrix.cuda_version}}" == "0"; then
@@ -358,7 +358,6 @@ jobs:
              echo CMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH" >> "$GITHUB_ENV"
           fi
 
-          # we'll install some dependencies with shared libraries, so need to let the OS know# DEBUGXXXX
           # thisroot.sh also modified the path, so save that for the recon_test_pack
           case ${{matrix.os}} in
             (ubuntu* | self-hosted*)
@@ -366,7 +365,6 @@ jobs:
               echo PATH="$PATH" >> $GITHUB_ENV
               ;;
             (macOS*)
-              #echo DYLD_FALLBACK_LIBRARY_PATH="${CMAKE_INSTALL_PREFIX}/lib:${DYLD_FALLBACK_LIBRARY_PATH}" >> "$GITHUB_ENV"
               echo PATH="$PATH" >> $GITHUB_ENV
               ;;
             (windows*)
@@ -397,8 +395,6 @@ jobs:
           if test -n "$CONDA_PREFIX"; then
               CMAKE_BUILD_FLAGS="${CMAKE_BUILD_FLAGS} -DHDF5_ROOT=${CONDA_PREFIX}"
           fi
-          # Let CMake install with RPATH enable. Include our installation path as that's where parallelproj will be.
-          CMAKE_BUILD_FLAGS="${CMAKE_BUILD_FLAGS} -DCMAKE_INSTALL_RPATH_USE_LINK_PATH:BOOL=TRUE -DCMAKE_INSTALL_RPATH:PATH=${CMAKE_INSTALL_PREFIX}/lib"
           # store for re-use in other steps
           echo CMAKE_BUILD_FLAGS="${CMAKE_BUILD_FLAGS}" >> $GITHUB_ENV
 
@@ -511,7 +507,8 @@ jobs:
           # build and run C++/using_installed_STIR
           PATH=${CMAKE_INSTALL_PREFIX}/bin:$PATH
           cd ${GITHUB_WORKSPACE}/examples/C++/using_installed_STIR
-          cmake -S . -B build/  -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_INSTALL_PREFIX} ${CMAKE_BUILD_FLAGS}
+          # this is a separate project, so it needs the RPATH flags itself
+          cmake -S . -B build/  -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_INSTALL_PREFIX} ${CMAKE_BUILD_FLAGS} -DCMAKE_INSTALL_RPATH_USE_LINK_PATH:BOOL=TRUE -DCMAKE_INSTALL_RPATH:PATH=${CMAKE_INSTALL_PREFIX}/lib
           cmake --build build/ --config Release  --target install
           # run demo
           demo_create_image
@@ -559,7 +556,7 @@ jobs:
           cd ${GITHUB_WORKSPACE}/recon_test_pack
           # keep a few files for pytest
           mkdir ../tmp
-          cp test_image_5.*v Utahscat600k_ca_seg4.*s ../tmp
+          mv test_image_5.*v Utahscat600k_ca_seg4.*s root_header.hroot test_PET_GATE.root ../tmp
           rm -rf *
           mv ../tmp/* .
 

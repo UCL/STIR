@@ -637,7 +637,7 @@ FourierRebinning::do_adjust_nb_views_to_pow2(SegmentBySinogram<float>& segment)
   shared_ptr<ProjDataInfo> out_proj_data_info_sptr(segment.get_proj_data_info_sptr()->clone());
   out_proj_data_info_sptr->set_num_views(num_views_pow2);
   // CON the re-dimensioned segment
-  SegmentBySinogram<float> out_segment = out_proj_data_info_sptr->get_empty_segment_by_sinogram(segment.get_segment_num());
+  SegmentBySinogram<float> out_segment(out_proj_data_info_sptr, SegmentIndices(segment.get_segment_num()));
 
   for (int axial_pos_num = segment.get_min_axial_pos_num(); axial_pos_num <= segment.get_max_axial_pos_num(); axial_pos_num++)
     {

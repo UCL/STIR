@@ -19,6 +19,8 @@
 # You can set an environment variable datadir to change that
 #    datadir=~/whereever/I/downloaded/VQC_Phantom_Dataset_Share
 #    export datadir
+# Default template is template.hs (currently non-TOF). You can change it by setting
+#    TEMPLATE="$pardir"/TOF_template.hs
 
 : ${pardir:=$(dirname $0)}
 # convert to absolute path (assumes that it exists), from DVK's answer on stackexchange

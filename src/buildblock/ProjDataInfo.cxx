@@ -5,7 +5,7 @@
     Copyright (C) 2000 - 2009-05-13, Hammersmith Imanet Ltd
     Copyright (C) 2011-07-01 - 2011, Kris Thielemans
     Copyright (C) 2018, University of Leeds
-    Copyright (C) 2018, 2020-2023 University College London
+    Copyright (C) 2018, 2020-2023, 2026 University College London
     Copyright (C) 2016-2019, University of Hull
     Copyright (C) 2025, 2026, University Medical Center Groningen
     This file is part of STIR.
@@ -465,21 +465,11 @@ ProjDataInfo::get_empty_related_viewgrams(const ViewgramIndices& viewgram_indice
 {
   if (make_num_tangential_poss_odd)
     error("make_num_tangential_poss_odd is no longer supported");
-  vector<ViewSegmentNumbers> pairs;
-  symmetries_used->get_related_view_segment_numbers(pairs, viewgram_indices);
-
-  vector<Viewgram<float>> viewgrams;
-  viewgrams.reserve(pairs.size());
-
-  for (unsigned int i = 0; i < pairs.size(); i++)
-    {
-      // TODOTOF
-      pairs[i].timing_pos_num() = timing_pos_num;
-      // TODO optimise to get shared proj_data_info_ptr
-      viewgrams.push_back(get_empty_viewgram(pairs[i]));
-    }
-
-  return RelatedViewgrams<float>(viewgrams, symmetries_used);
+  // we can't access the shared ptr, so we have to clone 'this'.
+  shared_ptr<ProjDataInfo> proj_data_info_sptr(this->clone());
+  return RelatedViewgrams<float>(proj_data_info_sptr,
+                                 symmetries_used,
+                                 ViewgramIndices(viewgram_indices.view_num(), viewgram_indices.segment_num(), timing_pos_num));
 }
 
 /****************** static members **********************/

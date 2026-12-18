@@ -301,6 +301,8 @@ NestedIteratorTests::run_tests()
       typedef NestedIterator<C1::iterator> FullIter;
       FullIter fiter(c.begin(), c.end());
       CFullIter cfiter = fiter; // this should compile
+      // do something with it to avoid compiler warning
+      ++cfiter;
     }
   }
   std::cerr << " NestedIterator vector<list *>\n";
@@ -347,7 +349,6 @@ NestedIteratorTests::run_tests()
   {
     IndexRange<2> range1(make_coordinate(0, 0), make_coordinate(1, 2));
     IndexRange<2> range2(make_coordinate(0, 0), make_coordinate(1, 3));
-    typedef int elemT;
     typedef Array<2, int> C2;
     typedef std::vector<shared_ptr<C2>> C1;
     C1 c(2);

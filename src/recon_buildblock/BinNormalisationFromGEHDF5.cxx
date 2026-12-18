@@ -341,7 +341,7 @@ BinNormalisationFromGEHDF5::read_norm_data(const string& filename)
           for (int i_view = 0; i_view < scanner_ptr->get_max_num_views(); ++i_view)
             {
               // Auxiliary single viewgram as a buffer
-              Viewgram<float> viewgram = projInfo->get_empty_viewgram(projInfo->get_num_views() - 1 - i_view, i_seg);
+              Viewgram<float> viewgram(projInfo, ViewgramIndices(projInfo->get_num_views() - 1 - i_view, i_seg));
               // AB TODO This allocates the memory. I wish I knew how to do this without continous reallocation (by reusing)
               viewgram.fill(0.0);
               switch (m_input_hdf5_sptr->get_geo_dims())

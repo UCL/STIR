@@ -1,6 +1,6 @@
 /*
     Copyright (C) 2003- 2011, Hammersmith Imanet Ltd
-    Copyright (C) 2014, 2016, 2018, 2022, 2024 University College London
+    Copyright (C) 2014, 2016, 2018, 2022, 2024, 2026 University College London
     Copyright (C) 2016, University of Hull
     Copyright (C) 2021, University of Pennsylvania
     This file is part of STIR.
@@ -699,8 +699,7 @@ PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin<Tar
             shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_used(
                 this->sens_backprojector_sptr->get_symmetries_used()->clone());
 
-            RelatedViewgrams<float> viewgrams = this->sens_proj_data_info_sptr->get_empty_related_viewgrams(
-                view_segment_num, symmetries_used, false); //, timing_pos_num);
+            RelatedViewgrams<float> viewgrams(this->sens_proj_data_info_sptr, symmetries_used, view_segment_num);
 
             viewgrams.fill(1.F);
             // find efficiencies
@@ -772,7 +771,7 @@ LM_gradient_and_value(DiscretisedDensity<3, float>& output_image,
         {
           assert(value_ptr);
           const auto num = measured_bin.get_bin_value();
-          *value_ptr -= num * log(double(num / max_quotient));
+          *value_ptr += num * log(double(num / max_quotient));
           return;
         }
     }
@@ -784,7 +783,7 @@ LM_gradient_and_value(DiscretisedDensity<3, float>& output_image,
       row.back_project(output_image, fwd_bin);
     }
   if (do_value)
-    *value_ptr -= measured_bin.get_bin_value() * log(double(fwd));
+    *value_ptr += measured_bin.get_bin_value() * log(double(fwd));
 }
 
 /* Hessian
@@ -902,10 +901,10 @@ PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin<
       if (stop)
         break;
     }
-  std::inner_product(current_estimate.begin_all_const(),
-                     current_estimate.end_all_const(),
-                     this->get_subset_sensitivity(subset_num).begin_all_const(),
-                     accum);
+  accum -= std::inner_product(current_estimate.begin_all_const(),
+                              current_estimate.end_all_const(),
+                              this->get_subset_sensitivity(subset_num).begin_all_const(),
+                              0.);
   return accum;
 }
 

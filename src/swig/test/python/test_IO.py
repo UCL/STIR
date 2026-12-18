@@ -56,7 +56,7 @@ def test_ProjDataInfo(tmpdir):
     print(projdata.get_min_segment_num())
     print(projdata.get_max_segment_num())
     for seg in range(projdata.get_min_segment_num(), projdata.get_max_segment_num()+1):
-        segment=projdatainfo.get_empty_segment_by_view(seg)
+        segment=stir.FloatSegmentByView(projdatainfo, stir.SegmentIndices(seg))
         segment.fill(seg+100)
         assert projdata.set_segment(segment)==Succeeded(Succeeded.yes)
     # now delete object such that the file gets closed and we can read it
@@ -68,7 +68,7 @@ def test_ProjDataInfo(tmpdir):
     #assert projdatainfo==projdata2.get_proj_data_info()
     for seg in range(projdata2.get_min_segment_num(), projdata2.get_max_segment_num()+1):
         # construct same segment data as above (TODO: better to stick it into a list or so)
-        segment=projdatainfo.get_empty_segment_by_view(seg)
+        segment=stir.FloatSegmentByView(projdatainfo, stir.SegmentIndices(seg))
         segment.fill(seg+100)
         # read from file
         segment2=projdata2.get_segment_by_view(seg)

@@ -186,7 +186,7 @@ PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBinTest
              timing_pos_num <= proj_data_info_sptr->get_max_tof_pos_num();
              ++timing_pos_num)
           {
-            SegmentByView<float> segment = proj_data_info_sptr->get_empty_segment_by_view(seg_num, false, timing_pos_num);
+            SegmentByView<float> segment(proj_data_info_sptr, SegmentIndices(seg_num, timing_pos_num));
             // fill in some crazy values
             float value = 0;
             for (SegmentByView<float>::full_iterator iter = segment.begin_all(); iter != segment.end_all(); ++iter)
@@ -211,7 +211,7 @@ PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBinTest
              timing_pos_num <= proj_data_info_sptr->get_max_tof_pos_num();
              ++timing_pos_num)
           {
-            SegmentByView<float> segment = proj_data_info_sptr->get_empty_segment_by_view(seg_num, false, timing_pos_num);
+            SegmentByView<float> segment(proj_data_info_sptr, SegmentIndices(seg_num, timing_pos_num));
             // fill in some crazy values
             float value = 0;
             for (SegmentByView<float>::full_iterator iter = segment.begin_all(); iter != segment.end_all(); ++iter)

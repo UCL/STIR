@@ -38,6 +38,19 @@
   <h3>Bug fixes</h3>
   <ul>
     <li>
+      fix LOR orientation in <code>LORInAxialAndNoArcCorrSinogramCoordinates</code> and
+      <code>LORInAxialSinogramCoordinates</code> for certain ranges of the angles.
+      This caused errors in TOF projection for blocks-on-cylindrical and generic scanners.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1800>PR #1800</a>.
+    </li>
+    <li>
+      fix multiply_crystal_factors for TOF (it probably crashed before). This affects
+      "randoms from singles" for TOF data.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1808>PR #1808</a>.
+    </li>
+    <li>
       SAFIR list-mode parameter files: relative filenames are now relative to the directory of the parameter file,
       as for Interfile headers. Previously, reading only worked when run from the directory of the parameter file.
       <br>
@@ -49,6 +62,20 @@
       that LOR randomisation needs a crystal map.
       <br>
       <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
+    </li>
+    <li>
+      fix a race condition with OpenMP after <code>reduce_segment_range</code>: while one thread rebuilt the
+      ring-difference tables of the <code>ProjDataInfo</code>, other threads copied it to create empty viewgrams.
+      This could cause crashes or heap corruption in forward projection and in the list-mode sensitivity computation.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1810>PR #1810</a>, fixing <a href=https://github.com/UCL/STIR/issues/1720>issue #1720</a>.
+    </li>
+    <li>
+      fix the value of the list-mode objective function
+      (<code>PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin</code>):
+      the log term had the wrong sign and the sensitivity term was missing (since STIR 6.1). The gradient was correct.
+      <br>
+      Fixing <a href=https://github.com/UCL/STIR/issues/1815>issue #1815</a>.
     </li>
  </ul>
 
@@ -80,6 +107,12 @@
       <br>
       See <a href=https://github.com/UCL/STIR/pull/1803>PR #1803</a>.
     </li>
+    <li>
+      OpenMP multi-threading in <code>SRT2DReconstruction</code> has been now re-enabled after fixing race
+      conditions by using <code>atomic</code> operations.
+      <br>
+      See <a href=https://github.com/UCL/STIR/pull/1811>PR #1811</a>.
+    </li>
   </ul>
 <!--
   <h4>Changes to examples</h4>
@@ -100,8 +133,41 @@
   <h3>Build system</h3>
   <ul>
     <li>
-    
-     
+      Fixed building in C++23 mode with libc++ (e.g. when ROOT requires C++23) by adding a missing
+      <code>#include &lt;new&gt;</code>.
+    </li>
+    <li>
+      CMake 3.19 is now required. We recommend a much more recent version of CMake though.
+      <br>
+      parallelproj 1.x is no longer supported.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1798>PR #1798</a>.
+    </li>
+    <li>
+      STIR now supports <a href="https://github.com/KUL-recon-lab/libparallelproj/">libparallelproj</a> v3.0.
+      (The source interface is unchanged (new CUDA-stream parameters are optional), but the ABI has changed.)
+      v3.0 includes bug fixes, a faster TOF sinogram projector, and (optional) arbitrary TOF kernels via LUTs.
+      <br>
+      parallelproj 1.x is no longer supported.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1798>PR #1798</a>.
+    </li>
+    <li>
+      STIR is now always built with <code>CMAKE_POSITION_INDEPENDENT_CODE=ON</code>.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1818>PR #1818</a>.
+    </li>
+    <li>
+      Shared libraries are now installed with version numbers. Debug libraries are installed with a "d" suffix.
+      This should be transparent to the user.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1818>PR #1818</a>.
+    </li>
+    <li>
+      STIR's installed files now embed a relative RPATH, so they find STIR's libraries
+      without needing <code>LD_LIBRARY_PATH</code>, and the install tree can be moved.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1818>PR #1818</a>.
     </li>
   </ul>
 
@@ -121,8 +187,18 @@
 
   <h3>New Deprecations and renames</h3>
   <ul>
-  
     <li>
+      <code>ProjDataInfo::get_empty_viewgram</code>, <code>get_empty_sinogram</code>, <code>get_empty_segment_by_view</code>,
+      <code>get_empty_segment_by_sinogram</code> and <code>get_empty_related_viewgrams</code> are deprecated, as they have to
+      clone the <code>ProjDataInfo</code>. Use the <code>ProjData::get_empty_*</code> functions, or the constructors that take a
+      <code>shared_ptr&lt;const ProjDataInfo&gt;</code>, e.g.
+      <code>Viewgram&lt;float&gt;(proj_data_info_sptr, ViewgramIndices(view_num, segment_num, timing_pos_num))</code>, or the new
+      <code>RelatedViewgrams&lt;float&gt;(proj_data_info_sptr, symmetries_sptr, viewgram_indices)</code>.
+      <br>
+      The deprecated <code>ProjData::get_empty_*</code> versions with <code>make_num_tangential_poss_odd</code> now call
+      <code>error()</code> when it is <code>true</code>.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1810>PR #1810</a>.
     </li>
   </ul>
 

@@ -142,10 +142,10 @@ make_non_interleaved_segment(SegmentBySinogram<float>& out_segment, const Segmen
 }
 
 static SegmentBySinogram<float>
-make_non_interleaved_segment(const ProjDataInfo& non_interleaved_proj_data_info, const SegmentBySinogram<float>& in_segment)
+make_non_interleaved_segment(const shared_ptr<const ProjDataInfo>& non_interleaved_proj_data_info_sptr,
+                             const SegmentBySinogram<float>& in_segment)
 {
-  SegmentBySinogram<float> out_segment = non_interleaved_proj_data_info.get_empty_segment_by_sinogram(
-      in_segment.get_segment_num(), in_segment.get_timing_pos_num());
+  SegmentBySinogram<float> out_segment(non_interleaved_proj_data_info_sptr, in_segment.get_segment_indices());
 
   make_non_interleaved_segment(out_segment, in_segment);
   return out_segment;
@@ -201,7 +201,7 @@ interpolate_projdata(ProjData& proj_data_out,
   for (int k = proj_data_out_info.get_min_tof_pos_num(); k <= proj_data_out_info.get_max_tof_pos_num(); ++k)
     {
       SegmentBySinogram<float> segment
-          = remove_interleaving ? make_non_interleaved_segment(*(make_non_interleaved_proj_data_info(proj_data_in_info)),
+          = remove_interleaving ? make_non_interleaved_segment(make_non_interleaved_proj_data_info(proj_data_in_info),
                                                                proj_data_in.get_segment_by_sinogram(0, k))
                                 : proj_data_in.get_segment_by_sinogram(0, k);
 
@@ -269,7 +269,7 @@ interpolate_blocks_on_cylindrical_projdata(ProjData& proj_data_out, const ProjDa
   for (int k = proj_data_out_info.get_min_tof_pos_num(); k <= proj_data_out_info.get_max_tof_pos_num(); ++k)
     {
       SegmentBySinogram<float> segment
-          = remove_interleaving ? make_non_interleaved_segment(*(make_non_interleaved_proj_data_info(proj_data_in_info)),
+          = remove_interleaving ? make_non_interleaved_segment(make_non_interleaved_proj_data_info(proj_data_in_info),
                                                                proj_data_in.get_segment_by_sinogram(0, k))
                                 : proj_data_in.get_segment_by_sinogram(0, k);
       SegmentBySinogram<float> sino_3D_out = proj_data_out.get_empty_segment_by_sinogram(0, false, k);

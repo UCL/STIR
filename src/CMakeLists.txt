@@ -2,7 +2,7 @@
 # Copyright 2011-01-01 - 2011-06-30 Hammersmith Imanet Ltd
 # Copyright 2011-07-01 - 2012 Kris Thielemans
 # Copyright 2016 ETH Zurich
-# Copyright 2013, 2014, 2016-2023, 2025 University College London
+# Copyright 2013, 2014, 2016-2023, 2025, 2026 University College London
 
 # This file is part of STIR.
 #
@@ -30,10 +30,13 @@ option(BUILD_EXECUTABLES
 option(BUILD_SHARED_LIBS 
        "Use shared libraries" OFF)
 
-if (BUILD_SHARED_LIBS)
-    # needed explicitly for the registries
-    set(CMAKE_POSITION_INDEPENDENT_CODE True)
-endif()
+
+# always set this, even if no shared libraries, as libraries that use STIR might need it
+# BTW, if BUILD_SHARED_LIBS=ON, it is needed explicitly for the registries
+set(CMAKE_POSITION_INDEPENDENT_CODE True)
+
+# allow differentation between Release and debug libraries in install
+set(CMAKE_DEBUG_POSTFIX d)
        
 ### Settings for external libraries
 

@@ -139,6 +139,11 @@ if(BUILD_SWIG_PYTHON)
   endif()
   SWIG_LINK_LIBRARIES(stir PUBLIC ${STIR_LIBRARIES} ${STIR_Python_dependency})
   target_link_libraries(${SWIG_MODULE_stir_REAL_NAME} PUBLIC ${OpenMP_EXE_LINKER_FLAGS})
+  if(STIR_RPATH_ORIGIN)
+    # module in python/stir/ is one level deeper than lib/
+    set_target_properties(${SWIG_MODULE_stir_REAL_NAME} PROPERTIES
+      INSTALL_RPATH "${STIR_RPATH_ORIGIN}/../../lib")
+  endif()
   CONFIGURE_FILE(./pyfragments.swg ./ COPYONLY)
 
   set(PYTHON_DEST ${CMAKE_INSTALL_PREFIX}/python CACHE PATH "Destination for python module")

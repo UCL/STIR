@@ -1103,8 +1103,7 @@ allocate_segments(VectorWithOffset<VectorWithOffset<segment_type*>>& segments,
     for (int seg = start_segment_index; seg <= end_segment_index; seg++)
       {
 #ifdef USE_SegmentByView
-        segments[timing_pos_num][seg]
-            = new SegmentByView<elem_type>(proj_data_info_sptr->get_empty_segment_by_view(seg, false, timing_pos_num));
+        segments[timing_pos_num][seg] = new SegmentByView<elem_type>(proj_data_info_sptr, SegmentIndices(seg, timing_pos_num));
 #else
         segments[timing_pos_num][seg] = new Array<3, elem_type>(IndexRange3D(
             0,

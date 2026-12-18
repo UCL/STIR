@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 #include <cstdlib>
+#include <new>
 
 using std::endl;
 using std::nothrow;

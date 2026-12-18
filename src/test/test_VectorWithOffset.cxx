@@ -430,7 +430,7 @@ check(test.empty(), "test default constructor gives empty vector");
 { { VectorWithOffset<int> test;
 try
   {
-    int a = test.at(5);
+    test.at(5);
     // if we get here, there's a problem, so we report that by failing the next test.
     check(false, "test out-of-range on empty vector");
   }
@@ -446,7 +446,7 @@ catch (std::out_of_range&)
       test.at(3) = 2;
       check_if_equal(test[3], 2, "test using at() to set content");
 
-      int a = test.at(55);
+      test.at(55);
       // if we get here, there's a problem, so we report that by failing the next test.
       check(false, "test out-of-range on vector");
     }

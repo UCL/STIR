@@ -5,7 +5,7 @@
 # See STIR/LICENSE.txt for details
 
 # cmake file for building STIR. See the STIR User's Guide and http://www.cmake.org.
-cmake_minimum_required(VERSION 3.14.0)
+cmake_minimum_required(VERSION 3.19.0)
 
 # enable ccache https://ccache.samba.org/
 find_program(CCACHE_PROGRAM ccache)
@@ -17,7 +17,11 @@ endif()
 
 include(CMakePrintHelpers)
 
-PROJECT(STIR)
+PROJECT(STIR VERSION 6.6.0)
+
+# set VERSION to something like 060600 (only used in STIRConfig.h.in and swig/CMakeLists.txt)
+math(EXPR VERSION "1000000 + ${PROJECT_VERSION_MAJOR}*10000 + ${PROJECT_VERSION_MINOR}*100 + ${PROJECT_VERSION_PATCH}")
+string(SUBSTRING ${VERSION} 1 -1 VERSION) # drop the 1, keep the leading zero
 
 SET_PROPERTY(GLOBAL PROPERTY USE_FOLDERS ON)
 
@@ -59,18 +63,9 @@ IF(MSVC)
    SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /EHsc")
 ENDIF()
 
-####### Set Version number etc
-set(VERSION_MAJOR   6)
-set(VERSION_MINOR   5)
-set(VERSION_PATCH   0)
-set(VERSION   060500) # only used in STIRConfig.h.in and swig/CMakeLists.txt
-
-set(STIR_VERSION
-  ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH})
-
 ####### Installation directories
 # Note: using absolute paths for those variables that are used in STIRConfig.h.in
-set(STIR_VERSION_MM STIR-${VERSION_MAJOR}.${VERSION_MINOR})
+set(STIR_VERSION_MM STIR-${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
 
 # Use BeOS locations as in
 # https://gitlab.kitware.com/cmake/cmake/blob/master/Source/CMakeInstallDestinations.cmake
@@ -88,6 +83,19 @@ set(ConfigPackageLocation "lib/cmake/${STIR_VERSION_MM}")
 set(STIR_CONFIG_DIR "${CMAKE_INSTALL_PREFIX}/share/${STIR_VERSION_MM}/config")
 # include files
 set(STIR_INCLUDE_INSTALL_DIR "include/${STIR_VERSION_MM}")
+
+####### RPATH
+# allow finding STIR's libraries (lib/ is under prefix) without LD_LIBRARY_PATH.
+# $ORIGIN & @loader_path = directory of the installed file
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+if(APPLE)
+  set(STIR_RPATH_ORIGIN "@loader_path")
+elseif(UNIX)
+  set(STIR_RPATH_ORIGIN "$ORIGIN")
+endif()
+if(STIR_RPATH_ORIGIN)
+  set(CMAKE_INSTALL_RPATH "${STIR_RPATH_ORIGIN}/../lib")
+endif()
 
 ####### External packages
 # Note: we need to have the find_package statements in the top-level CMakeLists.txt
@@ -259,12 +267,9 @@ endif()
 
 # Parallelproj
 if(NOT DISABLE_Parallelproj_PROJECTOR)
-    find_package(parallelproj CONFIG)
+    find_package(parallelproj 2...3 CONFIG)
     if (parallelproj_FOUND)
       set(STIR_WITH_Parallelproj_PROJECTOR ON)
-      if (PARALLELPROJ_VERSION VERSION_LESS 2.0)
-        message(WARNING "Found parallelproj ${parallelproj_VERSION}. This will not be supported anymore in the near future.")        
-      endif()
       if (PARALLELPROJ_CUDA)
         message(STATUS "Found parallelproj ${parallelproj_VERSION} (will use its CUDA support)")
         set(parallelproj_built_with_CUDA ON)
@@ -333,7 +338,7 @@ endif()
 include(CMakePackageConfigHelpers)
 
 WRITE_BASIC_PACKAGE_VERSION_FILE(${CMAKE_CURRENT_BINARY_DIR}/STIRConfigVersion.cmake
-                                 VERSION ${STIR_VERSION}
+                                 VERSION ${PROJECT_VERSION}
                                  COMPATIBILITY SameMajorVersion )
 
 # create STIRTargets*.cmake files for importing the build-tree (disabled for now)
@@ -405,7 +410,8 @@ install(
 
 # install examples
 # note that location needs to be consistent with get_STIR_examples_dir()
-# Note: Same files in examples/python will also be installed in PYTHON_DEST
+# Note: Some files in examples/python will also be installed in PYTHON_DEST
+# TODO: this installs far too much when you've actually run any examples.
 install(
   DIRECTORY
     examples
@@ -417,7 +423,9 @@ install(
     PATTERN my_* EXCLUDE
     PATTERN *~  EXCLUDE
     PATTERN *.bak EXCLUDE
-    PATTERN  *.log EXCLUDE
+    PATTERN *.log EXCLUDE
+    PATTERN output EXCLUDE
+    PATTERN __pycache__ EXCLUDE
 )
 
 # install documentation
