@@ -23,7 +23,6 @@
 #include "stir/Succeeded.h"
 #include "stir/ByteOrder.h"
 #include "stir/ByteOrderDefine.h"
-#include <boost/static_assert.hpp>
 #include "stir/error.h"
 #include <cstdint>
 #include <iostream>
@@ -141,19 +140,25 @@ public:
   {
     data.timeMarkerLS = ((1UL << 16) - 1) & (time_in_millisecs);
     data.timeMarkerMS = (time_in_millisecs) >> 16;
-    // TODO return more useful value
     return Succeeded::yes;
   }
-  inline bool is_time() const
-  { // TODO need to find out how to see if it's a timing event
-    return (data.eventType == EXTENDED_EVT) && (data.eventTypeExt == TIME_MARKER_EVT);
-  } // TODO
+  inline bool is_time() const { return (data.eventType == EXTENDED_EVT) && (data.eventTypeExt == TIME_MARKER_EVT); }
 
 private:
   struct data_t
   {
 #if STIRIsNativeByteOrderBigEndian
-    TODO
+    // note: currently untested
+    std::uint16_t timeMarkerMS : 16; /* Most Significant 16 bits of 32-bitTime Marker */
+    std::uint16_t timeMarkerLS : 16; /* Least Significant 16 bits of 32-bit Time Marker */
+    std::uint16_t externEvt0 : 1;    /* External Event Input 0 Level */
+    std::uint16_t externEvt1 : 1;    /* External Event Input 1 Level */
+    std::uint16_t externEvt2 : 1;    /* External Event Input 2 Level */
+    std::uint16_t externEvt3 : 1;    /* External Event Input 3 Level */
+    std::uint16_t unused1 : 5;       /* Unused */
+    std::uint16_t eventTypeExt : 4;  /* Extended Event Type : Time Marker, Trigger, Single..etc */
+    std::uint16_t eventType : 1;     /* Event Type : Coin or Extended types */
+    std::uint16_t eventLength : 2;   /* Event Length : Enum for the number of bytes in the event */
 #else
     std::uint16_t eventLength : 2;    /* Event Length : Enum for the number of bytes in the event */
     std::uint16_t eventType : 1;      /* Event Type : Coin or Extended types */
@@ -348,10 +353,10 @@ private:
     // GatingType gating_data;
     std::int32_t raw[16 / 4];
   };
-  BOOST_STATIC_ASSERT(sizeof(std::int32_t) == 4);
-  BOOST_STATIC_ASSERT(sizeof(DataType) == 6);
-  BOOST_STATIC_ASSERT(sizeof(TimeType) == 6);
-  // BOOST_STATIC_ASSERT(sizeof(GatingType)==8);
+  static_assert(sizeof(std::int32_t) == 4);
+  static_assert(sizeof(DataType) == 6);
+  static_assert(sizeof(TimeType) == 6);
+  // static_assert(sizeof(GatingType)==6);
 };
 
 } // namespace RDF_HDF5
