@@ -96,11 +96,11 @@ jobs:
         #  parallelproj: "ON"
         #  ROOT: "OFF"
         #  ITK: "ON"
-        - os: ubuntu-24.04
+        - os: ubuntu-26.04
           compiler: gcc
-          compiler_version: 14
+          compiler_version: 16
           cuda_version: "0"
-          BUILD_FLAGS: "-DSTIR_OPENMP=ON -DCMAKE_CXX_STANDARD=20"
+          BUILD_FLAGS: "-DSTIR_OPENMP=ON -DCMAKE_CXX_STANDARD=23"
           BUILD_TYPE: "RelWithDebInfo"
           parallelproj: "ON"
           ROOT: "OFF"
