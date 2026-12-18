@@ -133,6 +133,10 @@
   <h3>Build system</h3>
   <ul>
     <li>
+      Fixed building in C++23 mode with libc++ (e.g. when ROOT requires C++23) by adding a missing
+      <code>#include &lt;new&gt;</code>.
+    </li>
+    <li>
       CMake 3.19 is now required. We recommend a much more recent version of CMake though.
       <br>
       parallelproj 1.x is no longer supported.
