@@ -116,62 +116,6 @@ ScalarAssign(T* dst, T a, size_t N)
 
 template <class T>
 void
-add_assign(T* d, const T* s, size_t N)
-{
-  BinaryAssign<AddFunc>(d, s, N);
-}
-
-template <class T>
-void
-sub_assign(T* d, const T* s, size_t N)
-{
-  BinaryAssign<SubFunc>(d, s, N);
-}
-
-template <class T>
-void
-mult_assign(T* d, const T* s, size_t N)
-{
-  BinaryAssign<MultFunc>(d, s, N);
-}
-
-template <class T>
-void
-div_assign(T* d, const T* s, size_t N)
-{
-  BinaryAssign<DivFunc>(d, s, N);
-}
-
-template <class T>
-void
-add_assign_scalar(T* d, T a, size_t N)
-{
-  ScalarAssign<AddFunc>(d, a, N);
-}
-
-template <class T>
-void
-sub_assign_scalar(T* d, T a, size_t N)
-{
-  ScalarAssign<SubFunc>(d, a, N);
-}
-
-template <class T>
-void
-mult_assign_scalar(T* d, T a, size_t N)
-{
-  ScalarAssign<MultFunc>(d, a, N);
-}
-
-template <class T>
-void
-div_assign_scalar(T* d, T a, size_t N)
-{
-  ScalarAssign<DivFunc>(d, a, N);
-}
-
-template <class T>
-void
 CUDAxapyb(T* dst, const T* x, const T* y, T a, T b, const size_t N)
 {
   if (N == 0)
@@ -202,13 +146,13 @@ cuda_try_binary_assign(elemT* dst, const elemT* src, std::size_t N)
   if (N == 0 || dst == nullptr || src == nullptr || !onGPU(dst) || !onGPU(src))
     return false;
   if constexpr (std::is_same<Op, AddOp>::value)
-    add_assign<elemT>(dst, src, N);
+    BinaryAssign<AddFunc, elemT>(dst, src, N);
   else if constexpr (std::is_same<Op, SubOp>::value)
-    sub_assign<elemT>(dst, src, N);
+    BinaryAssign<SubFunc, elemT>(dst, src, N);
   else if constexpr (std::is_same<Op, MultOp>::value)
-    mult_assign<elemT>(dst, src, N);
+    BinaryAssign<MultFunc, elemT>(dst, src, N);
   else if constexpr (std::is_same<Op, DivOp>::value)
-    div_assign<elemT>(dst, src, N);
+    BinaryAssign<DivFunc, elemT>(dst, src, N);
   else
     return false;
   sync_or_throw();
@@ -228,13 +172,13 @@ cuda_try_scalar_assign(elemT* dst, elemT a, std::size_t N)
   if (N == 0 || dst == nullptr || !onGPU(dst))
     return false;
   if constexpr (std::is_same<Op, AddOp>::value)
-    add_assign_scalar<elemT>(dst, a, N);
+    ScalarAssign<AddFunc, elemT>(dst, a, N);
   else if constexpr (std::is_same<Op, SubOp>::value)
-    sub_assign_scalar<elemT>(dst, a, N);
+    ScalarAssign<SubFunc, elemT>(dst, a, N);
   else if constexpr (std::is_same<Op, MultOp>::value)
-    mult_assign_scalar<elemT>(dst, a, N);
+    ScalarAssign<MultFunc, elemT>(dst, a, N);
   else if constexpr (std::is_same<Op, DivOp>::value)
-    div_assign_scalar<elemT>(dst, a, N);
+    ScalarAssign<DivFunc, elemT>(dst, a, N);
   else
     return false;
   sync_or_throw();
