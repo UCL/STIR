@@ -89,7 +89,7 @@ typedef struct
   bool do_round;     // true: round shape || false: rectangular shape
   float dxcm;        // horizontal size of the hole (cm): horizontal axis, diameter
   float dzcm;        // vertical size of the hole (cm): vertical axis, diameter
-  float dycm; // channel edge width (cm)
+  float dycm;        // channel edge width (cm)
 
 } hole_type;
 
