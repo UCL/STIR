@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include "stir/cuda_utilities.h"
+#include <type_traits>
 
 // Not the cleanest way, useful for testing
 #ifndef NUMCU_THREADS
@@ -19,7 +20,7 @@ namespace
 {
 
 // Templated functors
-struct AddAssignOp
+struct AddFunc
 {
   template <class T>
   __device__ T operator()(T lhs, T rhs) const
@@ -28,7 +29,7 @@ struct AddAssignOp
   }
 };
 
-struct SubAssignOp
+struct SubFunc
 {
   template <class T>
   __device__ T operator()(T lhs, T rhs) const
@@ -37,7 +38,7 @@ struct SubAssignOp
   }
 };
 
-struct MultAssignOp
+struct MultFunc
 {
   template <class T>
   __device__ T operator()(T lhs, T rhs) const
@@ -46,7 +47,7 @@ struct MultAssignOp
   }
 };
 
-struct DivAssignOp
+struct DivFunc
 {
   template <class T>
   __device__ T operator()(T lhs, T rhs) const
@@ -55,7 +56,7 @@ struct DivAssignOp
   }
 };
 
-// Classes
+// Kernels elem-wise
 template <class Op, class T>
 __global__ void
 knlBinaryAssign(T* dst, const T* src, size_t N)
@@ -117,56 +118,56 @@ template <class T>
 void
 add_assign(T* d, const T* s, size_t N)
 {
-  BinaryAssign<AddAssignOp>(d, s, N);
+  BinaryAssign<AddFunc>(d, s, N);
 }
 
 template <class T>
 void
 sub_assign(T* d, const T* s, size_t N)
 {
-  BinaryAssign<SubAssignOp>(d, s, N);
+  BinaryAssign<SubFunc>(d, s, N);
 }
 
 template <class T>
 void
 mult_assign(T* d, const T* s, size_t N)
 {
-  BinaryAssign<MultAssignOp>(d, s, N);
+  BinaryAssign<MultFunc>(d, s, N);
 }
 
 template <class T>
 void
 div_assign(T* d, const T* s, size_t N)
 {
-  BinaryAssign<DivAssignOp>(d, s, N);
+  BinaryAssign<DivFunc>(d, s, N);
 }
 
 template <class T>
 void
 add_assign_scalar(T* d, T a, size_t N)
 {
-  ScalarAssign<AddAssignOp>(d, a, N);
+  ScalarAssign<AddFunc>(d, a, N);
 }
 
 template <class T>
 void
 sub_assign_scalar(T* d, T a, size_t N)
 {
-  ScalarAssign<SubAssignOp>(d, a, N);
+  ScalarAssign<SubFunc>(d, a, N);
 }
 
 template <class T>
 void
 mult_assign_scalar(T* d, T a, size_t N)
 {
-  ScalarAssign<MultAssignOp>(d, a, N);
+  ScalarAssign<MultFunc>(d, a, N);
 }
 
 template <class T>
 void
 div_assign_scalar(T* d, T a, size_t N)
 {
-  ScalarAssign<DivAssignOp>(d, a, N);
+  ScalarAssign<DivFunc>(d, a, N);
 }
 
 template <class T>
@@ -194,62 +195,68 @@ sync_or_throw()
 }
 } // namespace
 
+template <class Op, class elemT>
 bool
-cuda_try_binary_assign(CudaOp op, float* dst, const float* src, std::size_t N)
+cuda_try_binary_assign(elemT* dst, const elemT* src, std::size_t N)
 {
   if (N == 0 || dst == nullptr || src == nullptr || !onGPU(dst) || !onGPU(src))
     return false;
-  switch (op)
-    {
-    case CudaOp::Add:
-      add_assign<float>(dst, src, N);
-      break;
-    case CudaOp::Sub:
-      sub_assign<float>(dst, src, N);
-      break;
-    case CudaOp::Mult:
-      mult_assign<float>(dst, src, N);
-      break;
-    case CudaOp::Div:
-      div_assign<float>(dst, src, N);
-      break;
-    }
+  if constexpr (std::is_same<Op, AddOp>::value)
+    add_assign<elemT>(dst, src, N);
+  else if constexpr (std::is_same<Op, SubOp>::value)
+    sub_assign<elemT>(dst, src, N);
+  else if constexpr (std::is_same<Op, MultOp>::value)
+    mult_assign<elemT>(dst, src, N);
+  else if constexpr (std::is_same<Op, DivOp>::value)
+    div_assign<elemT>(dst, src, N);
+  else
+    return false;
   sync_or_throw();
   return true;
 }
 
+// explicit instantiations of operations
+template bool cuda_try_binary_assign<AddOp>(float*, const float*, std::size_t);
+template bool cuda_try_binary_assign<SubOp>(float*, const float*, std::size_t);
+template bool cuda_try_binary_assign<MultOp>(float*, const float*, std::size_t);
+template bool cuda_try_binary_assign<DivOp>(float*, const float*, std::size_t);
+
+template <class Op, class elemT>
 bool
-cuda_try_scalar_assign(CudaOp op, float* dst, float a, std::size_t N)
+cuda_try_scalar_assign(elemT* dst, elemT a, std::size_t N)
 {
   if (N == 0 || dst == nullptr || !onGPU(dst))
     return false;
-  switch (op)
-    {
-    case CudaOp::Add:
-      add_assign_scalar<float>(dst, a, N);
-      break;
-    case CudaOp::Sub:
-      sub_assign_scalar<float>(dst, a, N);
-      break;
-    case CudaOp::Mult:
-      mult_assign_scalar<float>(dst, a, N);
-      break;
-    case CudaOp::Div:
-      div_assign_scalar<float>(dst, a, N);
-      break;
-    }
+  if constexpr (std::is_same<Op, AddOp>::value)
+    add_assign_scalar<elemT>(dst, a, N);
+  else if constexpr (std::is_same<Op, SubOp>::value)
+    sub_assign_scalar<elemT>(dst, a, N);
+  else if constexpr (std::is_same<Op, MultOp>::value)
+    mult_assign_scalar<elemT>(dst, a, N);
+  else if constexpr (std::is_same<Op, DivOp>::value)
+    div_assign_scalar<elemT>(dst, a, N);
+  else
+    return false;
   sync_or_throw();
   return true;
 }
 
+// explicit instantiations of scalar operations
+template bool cuda_try_scalar_assign<AddOp>(float*, float, std::size_t);
+template bool cuda_try_scalar_assign<SubOp>(float*, float, std::size_t);
+template bool cuda_try_scalar_assign<MultOp>(float*, float, std::size_t);
+template bool cuda_try_scalar_assign<DivOp>(float*, float, std::size_t);
+
+template <class elemT>
 bool
-cuda_try_xapyb(float* dst, const float* x, const float* y, float a, float b, std::size_t N)
+cuda_try_xapyb(elemT* dst, const elemT* x, const elemT* y, elemT a, elemT b, std::size_t N)
 {
   if (N == 0 || !dst || !x || !y || !onGPU(dst) || !onGPU(x) || !onGPU(y))
     return false;
-  CUDAxapyb<float>(dst, x, y, a, b, N);
+  CUDAxapyb<elemT>(dst, x, y, a, b, N);
   sync_or_throw();
   return true;
 }
+template bool cuda_try_xapyb<float>(float*, const float*, const float*, float, float, std::size_t);
 
 END_NAMESPACE_STIR
