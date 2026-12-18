@@ -1,31 +1,61 @@
 #ifndef __stir_CUDA_ALGEBRAIC_KERNELS_H__
 #define __stir_CUDA_ALGEBRAIC_KERNELS_H__
 
-#include "stir/common.h"
-#include <cstddef>
 #include "stir/ArrayFwd.h"
+#include "stir/cuda_utilities.h"
 #include <type_traits>
+#include <cstddef>
 
 START_NAMESPACE_STIR
 
-// Operation tags for the GPU elem-wise operations
+/*!
+  \name Templated functors for algebraic operations
+  \ingroup CUDA
+  Developer note: in the future, these could be made \c __host__ as well, and could be useful in non-CUDA situations.
+*/
+//@{
 struct AddOp
 {
-};
-struct SubOp
-{
-};
-struct MultOp
-{
-};
-struct DivOp
-{
+  template <class T>
+  __device__ T operator()(T lhs, T rhs) const
+  {
+    return (lhs + rhs);
+  }
 };
 
+struct SubOp
+{
+  template <class T>
+  __device__ T operator()(T lhs, T rhs) const
+  {
+    return (lhs - rhs);
+  }
+};
+
+struct MultOp
+{
+  template <class T>
+  __device__ T operator()(T lhs, T rhs) const
+  {
+    return (lhs * rhs);
+  }
+};
+
+struct DivOp
+{
+  template <class T>
+  __device__ T operator()(T lhs, T rhs) const
+  {
+    return (lhs / rhs);
+  }
+};
+//@}
+
+#
 /*!
   \name CUDA vector operations
   \ingroup CUDA
-   Functions that run operations for vectors on GPU. Return false (and do nothing) if N==0 or
+   Functions that run operations for vectors on GPU. Return \c false (and do nothing) if \a N ==0 or
    if pointers are not GPU-accessible (device or managed memory).
 */
 //@{
@@ -67,7 +97,7 @@ private:
   bool outermost;
 };
 
-// Runs `func` on deletion & when an exception unwinds.
+//! Runs `func` on deletion & when an exception unwinds.
 // replaces `std::scope_exit` (missing in C++17).
 template <class F>
 struct ScopeGuard
@@ -82,7 +112,7 @@ struct ScopeGuard
   F func;
 };
 
-// GPU version of *this (op)= x. If it returns false, fallback to the CPU code.
+//! GPU version of *this (op)= x. If it returns false, fallback to the CPU code.
 template <typename CudaOperation, int num_dimensions, typename elemT>
 bool
 try_cuda_assign(Array<num_dimensions, elemT>& d, const Array<num_dimensions, elemT>& s)
@@ -106,7 +136,7 @@ try_cuda_assign(Array<num_dimensions, elemT>& d, const Array<num_dimensions, ele
     return false;
 }
 
-// GPU version of *this (op)= a
+//! GPU version of *this (op)= a
 template <typename CudaOperation, int num_dimensions, typename elemT>
 bool
 try_cuda_assign(Array<num_dimensions, elemT>& d, const elemT a)
@@ -123,7 +153,7 @@ try_cuda_assign(Array<num_dimensions, elemT>& d, const elemT a)
     return false;
 }
 
-// GPU version of d = a*x + b*y (must already have checked that the index ranges are equal)
+//! GPU version of d = a*x + b*y (must already have checked that the index ranges are equal)
 template <int num_dimensions, typename elemT>
 bool
 try_cuda_xapyb(Array<num_dimensions, elemT>& d,

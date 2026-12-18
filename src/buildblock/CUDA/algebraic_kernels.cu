@@ -19,43 +19,6 @@ START_NAMESPACE_STIR
 namespace
 {
 
-// Templated functors
-struct AddFunc
-{
-  template <class T>
-  __device__ T operator()(T lhs, T rhs) const
-  {
-    return (lhs + rhs);
-  }
-};
-
-struct SubFunc
-{
-  template <class T>
-  __device__ T operator()(T lhs, T rhs) const
-  {
-    return (lhs - rhs);
-  }
-};
-
-struct MultFunc
-{
-  template <class T>
-  __device__ T operator()(T lhs, T rhs) const
-  {
-    return (lhs * rhs);
-  }
-};
-
-struct DivFunc
-{
-  template <class T>
-  __device__ T operator()(T lhs, T rhs) const
-  {
-    return (lhs / rhs);
-  }
-};
-
 // Kernels elem-wise
 template <class Op, class T>
 __global__ void
@@ -145,16 +108,7 @@ cuda_try_binary_assign(elemT* dst, const elemT* src, std::size_t N)
 {
   if (N == 0 || dst == nullptr || src == nullptr || !onGPU(dst) || !onGPU(src))
     return false;
-  if constexpr (std::is_same<Op, AddOp>::value)
-    BinaryAssign<AddFunc, elemT>(dst, src, N);
-  else if constexpr (std::is_same<Op, SubOp>::value)
-    BinaryAssign<SubFunc, elemT>(dst, src, N);
-  else if constexpr (std::is_same<Op, MultOp>::value)
-    BinaryAssign<MultFunc, elemT>(dst, src, N);
-  else if constexpr (std::is_same<Op, DivOp>::value)
-    BinaryAssign<DivFunc, elemT>(dst, src, N);
-  else
-    return false;
+  BinaryAssign<Op, elemT>(dst, src, N);
   sync_or_throw();
   return true;
 }
@@ -171,16 +125,7 @@ cuda_try_scalar_assign(elemT* dst, elemT a, std::size_t N)
 {
   if (N == 0 || dst == nullptr || !onGPU(dst))
     return false;
-  if constexpr (std::is_same<Op, AddOp>::value)
-    ScalarAssign<AddFunc, elemT>(dst, a, N);
-  else if constexpr (std::is_same<Op, SubOp>::value)
-    ScalarAssign<SubFunc, elemT>(dst, a, N);
-  else if constexpr (std::is_same<Op, MultOp>::value)
-    ScalarAssign<MultFunc, elemT>(dst, a, N);
-  else if constexpr (std::is_same<Op, DivOp>::value)
-    ScalarAssign<DivFunc, elemT>(dst, a, N);
-  else
-    return false;
+  ScalarAssign<Op, elemT>(dst, a, N);
   sync_or_throw();
   return true;
 }
