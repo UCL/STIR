@@ -443,10 +443,15 @@ read_coll_params_mph(wmh_mph_type& wmh)
   wmh.collim.model = wm_SPECT_read_value_1d(&stream1, DELIMITER);
 
   // collimator type: knife or channel
+  wmh.collim.type = "knife";
   token = wm_SPECT_read_value_1d(&stream1, DELIMITER);
-  wmh.collim.type = token;
 
-  token = wm_SPECT_read_value_1d(&stream1, DELIMITER);
+  if (token == "knife" || token == "channel")
+    {
+      wmh.collim.type = token;
+      token = wm_SPECT_read_value_1d(&stream1, DELIMITER);
+    }
+
   wmh.collim.rad = std::stof(token);
 
   token = wm_SPECT_read_value_1d(&stream1, DELIMITER);
@@ -621,13 +626,33 @@ wm_SPECT_read_hvalues_mph(ifstream* stream1, char DELIMITER, int* nh, bool do_cy
 
       //... channel-edge width y cm .......................
 
-      pos2 = line.find_first_not_of(" \t\f\v\n\r", pos1 + 1);
-      pos3 = line.find_first_of(" \t\f\v\n\r", pos2);
-      if (pos2 == string::npos)
+      // Accept knife-edge rows with or without the channel length column.
+      std::istringstream remaining_columns(line.substr(pos1));
+      std::string column;
+      size_t num_columns = 0;
+      while (remaining_columns >> column)
+        ++num_columns;
+
+      if (num_columns != 5 && num_columns != 6)
+        error_wmtools_SPECT_mph(333, *nh, "hole dimensions and angles");
+
+      const bool has_channel_length = num_columns == 6;
+
+      if (wmh.collim.type == "channel" && !has_channel_length)
         error_wmtools_SPECT_mph(333, *nh, "dycm");
-      token = line.substr(pos2, pos3 - pos2);
-      h.dycm = std::stof(token);
-      pos1 = pos3;
+
+      h.dycm = 0.F;
+      if (has_channel_length)
+        {
+          pos2 = line.find_first_not_of(" \t\f\v\n\r", pos1 + 1);
+          pos3 = line.find_first_of(" \t\f\v\n\r", pos2);
+
+          if (wmh.collim.type == "channel")
+            h.dycm = std::stof(line.substr(pos2, pos3 - pos2));
+
+          // Consume this column also for knife, without using its value.
+          pos1 = pos3;
+        }
 
       //... dimension z cm .......................
 

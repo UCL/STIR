@@ -5282,7 +5282,7 @@ h4:	4	0.	0.	0.	round	0.1	0.0	0.1	0.	0.	45.	45.
 
 \item[Model (cyl/pol):] The collimator could be either cylindrical or polygonal (flat faces). In both cases, the holes are supposed to be parallel to detector plane.
 
-\item[Type (knife/channel):] Specifies the pinhole geometry. The \texttt{knife} option models conventional knife-edge pinholes, whereas \texttt{channel} models channel-edge pinholes with a finite channel length. The knife-edge calculation is retained when the type is set to \texttt{knife} or when the channel length (i.e., the hole size in the radial y direction) is zero.
+\item[Type (knife/channel):] Optional parameter specifying the pinhole geometry. When present, it must appear immediately after the collimator model. If omitted, it defaults to \texttt{knife}, preserving compatibility with legacy collimator files. The \texttt{knife} option models conventional knife-edge pinholes, whereas \texttt{channel} models channel-edge pinholes with a finite channel length. The knife-edge calculation is also used when the channel length is zero.
 
 \item[Collimator radius (cm):] In case of polygonal collimator, the radius refers to the apothem, i.e., radius of rotation. This is the radial distance from the central axis to the center of the face of the collimator.
 
@@ -5300,7 +5300,7 @@ h4:	4	0.	0.	0.	round	0.1	0.0	0.1	0.	0.	45.	45.
 
 \item[shape (rect-round):] rect or round depending on if the hole has rectangular or round shape, respectively.
 
-\item[x, y, z hole size (cm):] Hole dimensions in the x (transaxial), y (radial), and z (axial) directions. The y dimension specifies the channel length for channel-edge pinholes.
+\item[x, y, z hole size (cm):] Hole dimensions in the x (transaxial) and z (axial) directions. For \texttt{channel}, the y (radial) size specifies the channel length and is required between the x and z sizes. For \texttt{knife}, the y size column is optional: if present, its value is ignored; if omitted, the z size must immediately follow the x size. Thus, legacy knife-edge files without the y size column remain valid.
 
 \item[x, z angle (deg):] Angle by which to tilt the central axis of the hole in the x and z directions. \textbf{Note:} The normal of a pinhole with a 0 $\mathrm{\deg}$ tilt lies along the y-axis (i.e., pointing toward the detector). A positive tilt angle will rotate the normal toward the indicated axis by the defined amount.
 
