@@ -53,6 +53,7 @@
 #include <string>
 #include <vector>
 #include <cstdlib>
+#include <new>
 #include <cmath>
 
 //... user defined libraries .............................................................

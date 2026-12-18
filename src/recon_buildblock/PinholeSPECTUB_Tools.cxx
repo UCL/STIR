@@ -15,6 +15,7 @@
 // system libraries
 #include <fstream>
 #include <cstdlib>
+#include <new>
 #include <string>
 #include <sstream>
 #include <cmath>
