@@ -25,7 +25,7 @@
 #include "stir/listmode/ListGatingInput.h"
 #include "stir/listmode/ListRecordWithGatingInput.h"
 #include "stir/listmode/ListModeData.h"
-#include "stir/listmode/CListEventCylindricalScannerWithDiscreteDetectors.h"
+#include "stir/listmode/CListEventScannerWithDiscreteDetectors.h"
 #include "stir/Succeeded.h"
 #include "stir/IO/read_from_file.h"
 #include "stir/stream.h"
@@ -134,7 +134,7 @@ main(int argc, char* argv[])
       {
         bool recognised = false;
         bool listed = false;
-        //      std::cout<<"ciao"<<std::endl;
+
         if (lm_data_ptr->get_next_record(record) == Succeeded::no)
           {
             // no more events in file for some reason
@@ -156,7 +156,7 @@ main(int argc, char* argv[])
               recognised = true;
               if (list_gating)
                 {
-                  cout << "Gating " << std::hex << record_ptr->gating_input().get_gating() << std::dec;
+                  cout << (listed ? " " : "") << "Gating " << std::hex << record_ptr->gating_input().get_gating() << std::dec;
                   listed = true;
                 }
             }
@@ -172,16 +172,16 @@ main(int argc, char* argv[])
 
                 if (auto event_ptr = dynamic_cast<CListEvent*>(&record.event()))
                   {
-                    cout << "Coincidence " << (event_ptr->is_prompt() ? "p " : "d ");
+                    cout << (listed ? " " : "") << "Coincidence " << (event_ptr->is_prompt() ? "p " : "d ");
                   }
-                if (auto event_ptr = dynamic_cast<CListEventCylindricalScannerWithDiscreteDetectors*>(&record.event()))
+                if (auto event_ptr = dynamic_cast<CListEventScannerWithDiscreteDetectorsBase*>(&record.event()))
                   {
                     DetectionPositionPair<> det_pos;
                     event_ptr->get_detection_position(det_pos);
                     cout << "(c:" << det_pos.pos1().tangential_coord() << ",r:" << det_pos.pos1().axial_coord()
                          << ",l:" << det_pos.pos1().radial_coord() << ")-"
                          << "(c:" << det_pos.pos2().tangential_coord() << ",r:" << det_pos.pos2().axial_coord()
-                         << ",l:" << det_pos.pos2().radial_coord() << ")\t";
+                         << ",l:" << det_pos.pos2().radial_coord() << ")";
                     if (list_TOF_info)
                       cout << " TOF-bin: " << det_pos.timing_pos();
                     listed = true;
@@ -190,7 +190,7 @@ main(int argc, char* argv[])
             if (list_event_LOR)
               {
                 const auto lor = record.event().get_LOR();
-                cout << " LOR "
+                cout << (listed ? "\t" : "") << "LOR "
                      << "(" << lor.p1().z() << "," << lor.p1().y() << "," << lor.p1().x() << ")-"
                      << "(" << lor.p2().z() << "," << lor.p2().y() << "," << lor.p2().x() << ")";
                 if (list_TOF_info)
@@ -199,13 +199,13 @@ main(int argc, char* argv[])
               }
             if (list_event_bin)
               {
-                cout << " bin " << bin;
+                cout << (listed ? "\t" : "") << "bin " << bin;
                 listed = true;
               }
           }
         if (!recognised && list_unknown)
           {
-            cout << "Unknown type";
+            cout << (listed ? "\t" : "") << "Unknown type";
             listed = true;
           }
         if (listed)

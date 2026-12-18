@@ -19,12 +19,4 @@ set(${dir_EXE_SOURCES}
   non_rigid_transform.cxx
 )
 
-#include(stir_exe_targets)
-foreach(executable ${${dir_EXE_SOURCES}})
-   add_executable(${executable} ${executable} ${STIR_IO_REGISTRIES} )
-   target_link_libraries(${executable} PUBLIC local_motion_buildblock)
-   SET_PROPERTY(TARGET ${executable} PROPERTY FOLDER "Executables")
-endforeach()
-
-install(TARGETS ${${dir_EXE_SOURCES}} DESTINATION bin)
-
+include(stir_exe_targets)

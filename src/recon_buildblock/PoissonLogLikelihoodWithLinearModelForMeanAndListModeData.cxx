@@ -314,6 +314,13 @@ PoissonLogLikelihoodWithLinearModelForMeanAndListModeData<TargetT>::set_up_befor
       this->do_time_frame = false;
     }
 
+  {
+    ExamInfo tmp = this->list_mode_data_sptr->get_exam_info();
+    tmp.set_time_frame_definitions(this->frame_defs);
+    // We need to pass the time_frame definitions to the listmode file, for the normalization (e.g. in case of deadtime)
+    this->list_mode_data_sptr->set_exam_info(tmp);
+  }
+
   if (!is_null_ptr(this->additive_proj_data_sptr))
     {
       if (*(this->additive_proj_data_sptr->get_proj_data_info_sptr()) != *proj_data_info_sptr)
