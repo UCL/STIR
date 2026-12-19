@@ -2,7 +2,7 @@
 #define __stir_CUDA_ALGEBRAIC_KERNELS_H__
 
 #include "stir/ArrayFwd.h"
-#include "stir/cuda_utilities.h"
+#include  <cuda_runtime.h>
 #include <type_traits>
 #include <cstddef>
 

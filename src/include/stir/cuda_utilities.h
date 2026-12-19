@@ -33,7 +33,6 @@
 #include "cuvec.cuh"
 #include <memory>
 #include <vector>
-#include "stir/algebraic_kernels.h"
 
 START_NAMESPACE_STIR
 
