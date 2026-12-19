@@ -50,7 +50,6 @@ class FullArrayIterator;
 template <int num_dimensions, typename elemT, typename _Ref, typename _Ptr>
 class FullArrayConstIterator;
 #  endif
-
 #endif
 
 /*!
@@ -284,46 +283,16 @@ public:
   //@{
   // tedious reimplementation to fix return types. This could be avoided by using boost::operators.
   // However, reimplementing them explicitly helps SWIG.
-  inline self& operator+=(const self& x)
-  {
-    base_type::operator+=(x);
-    return *this;
-  }
-  inline self& operator-=(const self& x)
-  {
-    base_type::operator-=(x);
-    return *this;
-  }
-  inline self& operator*=(const self& x)
-  {
-    base_type::operator*=(x);
-    return *this;
-  }
-  inline self& operator/=(const self& x)
-  {
-    base_type::operator/=(x);
-    return *this;
-  }
-  inline self& operator+=(const elemT x)
-  {
-    base_type::operator+=(x);
-    return *this;
-  }
-  inline self& operator-=(const elemT x)
-  {
-    base_type::operator-=(x);
-    return *this;
-  }
-  inline self& operator*=(const elemT x)
-  {
-    base_type::operator*=(x);
-    return *this;
-  }
-  inline self& operator/=(const elemT x)
-  {
-    base_type::operator/=(x);
-    return *this;
-  }
+
+  inline self& operator+=(const self& x);
+  inline self& operator-=(const self& x);
+  inline self& operator*=(const self& x);
+  inline self& operator/=(const self& x);
+  inline self& operator+=(const elemT x);
+  inline self& operator-=(const elemT x);
+  inline self& operator*=(const elemT x);
+  inline self& operator/=(const elemT x);
+
   inline self operator+(const self& x) const
   {
     self c(*this);
@@ -607,6 +576,28 @@ public:
 
   /* Add numerical operators with correct return value, as opposed to those from the base class
    */
+
+  // base type of the operators
+  using base_type::operator+=;
+  using base_type::operator-=;
+  using base_type::operator*=;
+  using base_type::operator/=;
+  using base_type::xapyb;
+
+  // Same as for the n-D Arra. If built with CUDA and the data is a contiguous float array in
+  // GPU-accessible memory (with equal index ranges), the operation runs on the GPU.
+  // Otherwise, it falls back to the NumericVectorWithOffset code.
+
+  inline self& operator+=(const self& x);
+  inline self& operator-=(const self& x);
+  inline self& operator*=(const self& x);
+  inline self& operator/=(const self& x);
+  inline self& operator+=(const elemT& x);
+  inline self& operator-=(const elemT& x);
+  inline self& operator*=(const elemT& x);
+  inline self& operator/=(const elemT& x);
+  inline void xapyb(const self& x, const elemT a, const self& y, const elemT b);
+
   //! elem by elem addition
   inline self operator+(const base_type& iv) const;
 

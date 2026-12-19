@@ -22,6 +22,7 @@
 #include "stir/Array.h"
 #include "stir/info.h"
 #include "stir/error.h"
+#include <stdexcept>
 #ifdef STIR_WITH_CUDA
 #  include <cuda_runtime.h>
 #else
@@ -30,10 +31,120 @@
 #  endif
 #endif
 #include "cuvec.cuh"
-#include <vector>
 #include <memory>
+#include <vector>
 
 START_NAMESPACE_STIR
+
+#ifdef STIR_WITH_CUDA
+
+template <typename T>
+inline bool
+onGPU(const T* data)
+{
+  cudaPointerAttributes attr;
+  cudaError_t err = cudaPointerGetAttributes(&attr, data);
+
+  if (err != cudaSuccess)
+    {
+      cudaGetLastError();
+      return false;
+    }
+
+  switch (attr.type)
+    {
+    case cudaMemoryTypeDevice:
+    case cudaMemoryTypeManaged:
+      return true;
+
+    case cudaMemoryTypeHost:
+    case cudaMemoryTypeUnregistered:
+      return false;
+
+    default:
+      throw std::invalid_argument("Unknown CUDA memory type");
+    }
+}
+
+template <int num_dimensions, typename elemT>
+inline bool
+onGPU(const Array<num_dimensions, elemT>& arr)
+{
+  const elemT* ptr = arr.get_const_full_data_ptr();
+  bool result = onGPU(ptr);
+  arr.release_const_full_data_ptr();
+  return result;
+}
+
+template <typename T>
+inline bool
+onGPU(const CuVec<T>& vec)
+{
+  return onGPU(vec.data());
+}
+#endif
+
+template <int num_dimensions, typename elemT>
+void
+copy(Array<num_dimensions, elemT>& out, const Array<num_dimensions, elemT>& in, bool cuda_sync = true)
+{
+#ifdef STIR_WITH_CUDA
+  if (out.size_all() > 0 && out.size_all() == in.size_all() && out.is_contiguous() && in.is_contiguous())
+    {
+      const elemT* in_ptr = &*in.begin_all();
+      elemT* out_ptr = &*out.begin_all();
+      const bool out_on_gpu = onGPU(out_ptr);
+      const bool in_on_gpu = onGPU(in_ptr);
+
+      if (out_on_gpu || in_on_gpu)
+        {
+          cudaMemcpyKind kind;
+          if (out_on_gpu && in_on_gpu)
+            kind = cudaMemcpyDeviceToDevice;
+          else if (out_on_gpu)
+            kind = cudaMemcpyHostToDevice;
+          else
+            kind = cudaMemcpyDeviceToHost;
+
+          const cudaError_t err = cudaMemcpy(out_ptr, in_ptr, out.size_all() * sizeof(elemT), kind);
+          if (err != cudaSuccess)
+            throw std::runtime_error(cudaGetErrorString(err));
+          if (cuda_sync)
+            cudaDeviceSynchronize();
+          return;
+        }
+    }
+#endif
+  // Fallback to CPU copy
+  std::copy(in.begin_all(), in.end_all(), out.begin_all());
+}
+
+template <int num_dimensions, typename elemT>
+void
+fill_with_zero(Array<num_dimensions, elemT>& out, bool cuda_sync = true)
+{
+#ifdef STIR_WITH_CUDA
+  if (out.size_all() > 0 && out.is_contiguous())
+    {
+      elemT* out_ptr = &*out.begin_all();
+      if (onGPU(out_ptr))
+        {
+          const cudaError_t err = cudaMemset(out_ptr, 0, out.size_all() * sizeof(elemT));
+          if (err != cudaSuccess)
+            throw std::runtime_error(cudaGetErrorString(err));
+
+          if (cuda_sync)
+            cudaDeviceSynchronize();
+
+          return;
+        }
+    }
+#endif
+
+  // Fallback to CPU fill
+  std::fill(out.begin_all(), out.end_all(), elemT(0));
+}
+////////////////////////////////////////////////////////
 
 #ifndef __CUDACC__
 #  ifndef __host__
@@ -87,8 +198,142 @@ void array_to_host(Array<num_dimensions, elemT>& stir_array, const elemT* dev_da
 template <int num_dimensions, typename elemT>
 void array_to_host(Array<num_dimensions, elemT>& stir_array, const CuVec<elemT>& dev_data, bool sync = true);
 
+#ifdef STIR_WITH_CUDA
+// Whether the current device supports full unified memory
+inline bool
+concurrent_managed_access()
+{
+  static const bool supported = [] {
+    int device = 0, val = 0;
+    if (cudaGetDevice(&device) != cudaSuccess
+        || cudaDeviceGetAttribute(&val, cudaDevAttrConcurrentManagedAccess, device) != cudaSuccess)
+      {
+        cudaGetLastError();
+        return false;
+      }
+    return val != 0;
+  }();
+  return supported;
+}
+
+// Buffer in managed memory when full unified memory is supported,
+// otherwise in plain host memory (kernels then use explicit-copy device_readable_ptr etc)
+template <class elemT>
+std::shared_ptr<elemT[]>
+allocate_buffer(const std::size_t size, bool initialise_with_0 = true)
+{
+  if (concurrent_managed_access())
+    {
+      // `std::allocate_shared<elemT[]>` would need C++20
+      CuAlloc<elemT> alloc;
+      elemT* const ptr = alloc.allocate(size);
+      if (initialise_with_0)
+        {
+          // zero-fill like `Array(range)` & `make_shared<elemT[]>`
+          const cudaError_t err = cudaMemset(ptr, 0, size * sizeof(elemT));
+          if (err != cudaSuccess)
+            {
+              alloc.deallocate(ptr, size);
+              throw std::runtime_error(cudaGetErrorString(err));
+            }
+        }
+      return std::shared_ptr<elemT[]>(ptr, [size](elemT* p) { CuAlloc<elemT>{}.deallocate(p, size); });
+    }
+  if (initialise_with_0)
+    {
+      // `std::make_shared<elemT[]>` would need C++20; the () value-initialises, zeroing floats like `Array(range)`
+      return std::shared_ptr<elemT[]>(new elemT[size](), std::default_delete<elemT[]>());
+    }
+  // default-init leaves scalars indeterminate
+  return std::shared_ptr<elemT[]>(new elemT[size], std::default_delete<elemT[]>());
+}
+
+// Does nothing for Windows/WSL2 (lack full unified memory) or non-managed pointers
+inline void
+prefetch_to_device(const void* ptr, const std::size_t num_bytes)
+{
+  if (!concurrent_managed_access())
+    return;
+  cudaPointerAttributes attr;
+  if (ptr == nullptr || num_bytes == 0 || cudaPointerGetAttributes(&attr, ptr) != cudaSuccess
+      || attr.type != cudaMemoryTypeManaged)
+    return;
+  int device = 0;
+  cudaGetDevice(&device);
+  cudaMemLocation loc;
+  loc.type = cudaMemLocationTypeDevice;
+  loc.id = device;
+  cudaMemPrefetchAsync(ptr, num_bytes, loc, 0, 0);
+  cudaGetLastError();
+}
+
+template <int num_dimensions, typename elemT>
+inline void
+prefetch_to_device(const Array<num_dimensions, elemT>& arr)
+{
+  prefetch_to_device(&*arr.begin_all(), arr.size_all() * sizeof(elemT));
+}
+
+template <typename elemT>
+inline void
+prefetch_to_device(const CuVec<elemT>& vec)
+{
+  prefetch_to_device(vec.data(), vec.size() * sizeof(elemT));
+}
+
+inline void
+prefetch_to_host(const void* ptr, const std::size_t num_bytes)
+{
+  if (!concurrent_managed_access())
+    return;
+  cudaPointerAttributes attr;
+  if (ptr == nullptr || num_bytes == 0 || cudaPointerGetAttributes(&attr, ptr) != cudaSuccess
+      || attr.type != cudaMemoryTypeManaged)
+    return;
+  cudaMemLocation loc;
+  loc.type = cudaMemLocationTypeHost;
+  cudaMemPrefetchAsync(ptr, num_bytes, loc, 0, 0);
+  cudaGetLastError();
+}
+
+// Pointer a kernel can read: the array's own pointer if on the GPU, otherwise a device copy in tmp.
+template <int num_dimensions, typename elemT>
+const elemT*
+device_readable_ptr(const Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp)
+{
+  if (onGPU(arr))
+    {
+      prefetch_to_device(arr);
+      return &*arr.begin_all();
+    }
+  tmp.resize(arr.size_all());
+  array_to_device(tmp, arr);
+  return tmp.data();
+}
+
+// Pointer a kernel can write to: the array's own pointer if on the GPU, otherwise tmp.
+// If copy_in is true, tmp is first filled with the array contents.
+// If the array is not on the GPU, the caller must copy the result back afterwards.
+template <int num_dimensions, typename elemT>
+elemT*
+device_writable_ptr(Array<num_dimensions, elemT>& arr, CuVec<elemT>& tmp, const bool copy_in)
+{
+  if (onGPU(arr))
+    {
+      prefetch_to_device(arr);
+      return &*arr.begin_all();
+    }
+  tmp.resize(arr.size_all());
+  if (copy_in)
+    array_to_device(tmp, arr);
+  prefetch_to_device(tmp);
+  return tmp.data();
+}
+#endif
+
 void cu_allocate(float*& array, size_t size);
 void cu_free(float*& array);
+
 #ifdef __CUDACC__
 
 //! \brief Performs a parallel reduction sum on shared memory within a CUDA thread block, final value stored in shared_mem[0].
