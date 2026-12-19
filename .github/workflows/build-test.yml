@@ -253,6 +253,13 @@ jobs:
           echo CC="$CC" >> $GITHUB_ENV
           echo CXX="$CXX" >> $GITHUB_ENV
 
+    - name: self-hosted CUDA env
+      if: matrix.os == 'self-hosted' && matrix.cuda_version != '0'
+      run: |
+          set -ex
+          echo "CUDAHOSTCXX=$CXX" >> "$GITHUB_ENV"
+          echo "CUDACXX=/usr/local/cuda-${{ matrix.cuda_version }}/bin/nvcc" >> "$GITHUB_ENV"
+
     - name: install_dependencies (no conda)
       if: matrix.PETSIRD !='ON'
       run: |
@@ -276,6 +283,9 @@ jobs:
               fi
               # free up some disk space
               apt autoremove --purge && sudo apt clean
+              PYTHON_EXECUTABLE=$(which python3)
+              ;;
+            (self-hosted*)
               PYTHON_EXECUTABLE=$(which python3)
               ;;
             (macOS*)
@@ -345,6 +355,9 @@ jobs:
                sudo apt install -y libtbb-dev libvdt-dev libgif-dev libxpm-dev
                ROOT_file=root_v6.40.02.Linux-ubuntu24.04-x86_64-gcc13.3.tar.gz
                ;;
+               (self-hosted*)
+               ROOT_file=root_v6.40.02.Linux-ubuntu24.04-x86_64-gcc13.3.tar.gz
+               ;;
                (macOS*)
                ROOT_file=root_v6.40.02.macos-15.7-arm64-clang170.tar.gz
                ;;
@@ -398,7 +411,7 @@ jobs:
           # store for re-use in other steps
           echo CMAKE_BUILD_FLAGS="${CMAKE_BUILD_FLAGS}" >> $GITHUB_ENV
 
-          EXTRA_BUILD_FLAGS="${CMAKE_BUILD_FLAGS} -DBUILD_SWIG_PYTHON=ON -DPython_EXECUTABLE=`which python`"
+          EXTRA_BUILD_FLAGS="${CMAKE_BUILD_FLAGS} -DBUILD_SWIG_PYTHON=ON -DPython_EXECUTABLE=`command -v python || command -v python3`"
           EXTRA_BUILD_FLAGS="${EXTRA_BUILD_FLAGS} -DCMAKE_INSTALL_PREFIX=${CMAKE_INSTALL_PREFIX} -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
           EXTRA_BUILD_FLAGS="${EXTRA_BUILD_FLAGS} -DDOWNLOAD_ZENODO_TEST_DATA=ON"
           EXTRA_BUILD_FLAGS="${EXTRA_BUILD_FLAGS} -DGRAPHICS=None"
@@ -599,5 +612,5 @@ jobs:
           parallelproj: "ON"
           ROOT: "ON"
           ITK: "ON"
-          PETSIRD: "ON"
+          PETSIRD: "OFF"
     steps: *build_steps
