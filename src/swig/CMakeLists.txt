@@ -17,7 +17,6 @@ cmake_policy(SET CMP0078 OLD)
 cmake_policy(SET CMP0086 NEW)
 
 if(BUILD_SWIG_PYTHON OR BUILD_SWIG_OCTAVE OR BUILD_SWIG_MATLAB)
-
   FIND_PACKAGE(SWIG 4.2 REQUIRED)
   INCLUDE("${SWIG_USE_FILE}")
 
@@ -123,6 +122,10 @@ if(BUILD_SWIG_PYTHON)
       ".... Python_INCLUDE_DIRS: ${Python_INCLUDE_DIRS}\n"
       ".... Python_NumPy_INCLUDE_DIRS: ${Python_NumPy_INCLUDE_DIRS}")
   set(STIR_Python_dependency Python::Module Python::NumPy)
+  if (Python_VERSION VERSION_GREATER_EQUAL 3.14 AND SWIG_VERSION VERSION_LESS 4.4)
+    message(FATAL_ERROR "SWIG version is ${SWIG_VERSION} but should be at least 4.4 for Python >= 3.14."
+            " Either upgrade SWIG, downgrade Python or set BUILD_SWIG_PYTHON=OFF.")
+  endif()
 
   # TODO probably better to call the module stirpy or something
   # TODO -builtin option only appropriate for python
