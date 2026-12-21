@@ -63,7 +63,6 @@ protected:
   int threads_per_block;
   size_t shared_mem_bytes;
 
-  mutable CuVec<elemT> d_image_data;
   // Currently stir:CartesianCoordinate3D<int> is not supported on GPU, we need a simple structure to store boundaries.
   cuda_int3 d_image_dim;
   cuda_int3 d_image_max_indices;
@@ -78,11 +77,6 @@ protected:
   // Buffers for GPU input/output to avoid reallocating memory on each call see usage in set_up() and ~CudaGibbsPenalty()
   mutable CuVec<double> d_scalar;
   // d_scalar is used for compute_value and compute_gradient_times_input as output variable
-  mutable CuVec<elemT> d_input_data;
-  // d_input_data is used for storing input image for compute_gradient_times_input and accumulate_Hessian_times_input
-  mutable CuVec<elemT> d_output_data;
-  // d_output_data is used for storing output image for compute_gradient, accumulate_Hessian_times_input and
-  // compute_Hessian_diagonal
 
 public:
   CudaGibbsPenalty();

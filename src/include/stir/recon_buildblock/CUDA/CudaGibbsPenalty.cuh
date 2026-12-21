@@ -719,8 +719,6 @@ CudaGibbsPenalty<elemT, PotentialT>::set_up(shared_ptr<const DiscretisedDensity<
   // Pre-allocate GPU memory for outputs
   d_scalar.resize(1);
 
-  //d_output_data.resize(target_sptr->size_all());
-
   // Copy CPU weights to GPU (weights should already be set up by parent)
   if (this->weights.get_length() > 0)
     {
