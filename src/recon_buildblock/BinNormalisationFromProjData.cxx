@@ -135,7 +135,8 @@ BinNormalisationFromProjData::apply(RelatedViewgrams<float>& viewgrams) const
   const int timing_pos_num
       = norm_proj_data_ptr->get_proj_data_info_sptr()->is_tof_data() ? viewgrams.get_basic_timing_pos_num() : 0;
   shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(viewgrams.get_symmetries_ptr()->clone());
-  viewgrams *= norm_proj_data_ptr->get_related_viewgrams(vs_num, symmetries_sptr, false, timing_pos_num);
+  viewgrams *= norm_proj_data_ptr->get_related_viewgrams(ViewgramIndices(vs_num.view_num(), vs_num.segment_num(), timing_pos_num),
+                                                         symmetries_sptr);
 }
 
 void
@@ -146,7 +147,8 @@ BinNormalisationFromProjData::undo(RelatedViewgrams<float>& viewgrams) const
   const int timing_pos_num
       = norm_proj_data_ptr->get_proj_data_info_sptr()->is_tof_data() ? viewgrams.get_basic_timing_pos_num() : 0;
   shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(viewgrams.get_symmetries_ptr()->clone());
-  viewgrams /= norm_proj_data_ptr->get_related_viewgrams(vs_num, symmetries_sptr, false, timing_pos_num);
+  viewgrams /= norm_proj_data_ptr->get_related_viewgrams(ViewgramIndices(vs_num.view_num(), vs_num.segment_num(), timing_pos_num),
+                                                         symmetries_sptr);
 }
 
 float

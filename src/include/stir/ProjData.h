@@ -222,11 +222,17 @@ public:
   virtual Succeeded set_segment(const SegmentByView<float>&);
 
   //! Get related viewgrams
-  // TODOTOF remove timing_pos arg
   virtual RelatedViewgrams<float> get_related_viewgrams(const ViewgramIndices&,
-                                                        const shared_ptr<DataSymmetriesForViewSegmentNumbers>&,
-                                                        const bool make_num_tangential_poss_odd = false,
-                                                        const int timing_pos = 0) const;
+                                                        const shared_ptr<DataSymmetriesForViewSegmentNumbers>&) const;
+  //! Get related viewgrams
+  /*!
+    \deprecated Use get_related_viewgrams(const ViewgramIndices&, const shared_ptr<DataSymmetriesForViewSegmentNumbers>&)
+    instead. This version ignores the TOF bin of the ViewgramIndices and uses \a timing_pos.
+   */
+  STIR_DEPRECATED virtual RelatedViewgrams<float> get_related_viewgrams(const ViewgramIndices&,
+                                                                        const shared_ptr<DataSymmetriesForViewSegmentNumbers>&,
+                                                                        const bool make_num_tangential_poss_odd,
+                                                                        const int timing_pos = 0) const;
   //! Set related viewgrams
   virtual Succeeded set_related_viewgrams(const RelatedViewgrams<float>& viewgrams);
   //  //! Get related bin values
@@ -234,10 +240,19 @@ public:
   //  std::vector<float> get_related_bin_values(const std::vector<Bin>&) const;
 
   //! Get empty related viewgrams, where the symmetries_ptr specifies the symmetries to use
-  RelatedViewgrams<float> get_empty_related_viewgrams(const ViewgramIndices& viewgram_indices,
-                                                      const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_ptr,
-                                                      const bool make_num_tangential_poss_odd = false,
-                                                      const int timing_pos = 0) const;
+  RelatedViewgrams<float>
+  get_empty_related_viewgrams(const ViewgramIndices& viewgram_indices,
+                              const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_ptr) const;
+  //! Get empty related viewgrams, where the symmetries_ptr specifies the symmetries to use
+  /*!
+    \deprecated Use get_empty_related_viewgrams(const ViewgramIndices&, const shared_ptr<DataSymmetriesForViewSegmentNumbers>&)
+    instead. This version ignores the TOF bin of the ViewgramIndices and uses \a timing_pos.
+   */
+  STIR_DEPRECATED RelatedViewgrams<float>
+  get_empty_related_viewgrams(const ViewgramIndices& viewgram_indices,
+                              const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_ptr,
+                              const bool make_num_tangential_poss_odd,
+                              const int timing_pos = 0) const;
 
   //! set all bins to the same value
   /*! will call error() if setting failed */

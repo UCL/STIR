@@ -77,6 +77,13 @@
       <br>
       Fixing <a href=https://github.com/UCL/STIR/issues/1815>issue #1815</a>.
     </li>
+    <li>
+      fix the Hessian and the approximate Hessian of <code>PoissonLogLikelihoodWithLinearModelForMeanAndProjData</code>
+      for TOF data: every TOF bin was computed with the data of the central TOF bin.
+      This affected <code>accumulate_Hessian_times_input</code> and, via the approximate Hessian, the OSSPS denominator.
+      <br>
+      Fixing <a href=https://github.com/UCL/STIR/issues/1827>issue #1827</a>.
+    </li>
  </ul>
 
   <h3>New functionality</h3>
@@ -181,7 +188,11 @@
   <h3>Changed functionality</h3>
   <ul>
     <li>
-     
+      <code>ProjData::get_related_viewgrams</code> and <code>ProjData::get_empty_related_viewgrams</code> have a new version
+      with only the <code>ViewgramIndices</code> and the symmetries as arguments, which uses the TOF bin of the
+      <code>ViewgramIndices</code>. Previously, calls with these two arguments used TOF bin 0.
+      <br>
+      Fixing <a href=https://github.com/UCL/STIR/issues/1827>issue #1827</a>.
     </li>
   </ul>
 
@@ -199,6 +210,12 @@
       <code>error()</code> when it is <code>true</code>.
       <br>
       <a href=https://github.com/UCL/STIR/pull/1810>PR #1810</a>.
+    </li>
+    <li>
+      The versions of <code>ProjData::get_related_viewgrams</code> and <code>ProjData::get_empty_related_viewgrams</code>
+      with the <code>make_num_tangential_poss_odd</code> and <code>timing_pos</code> arguments are deprecated.
+      <br>
+      <a href=https://github.com/UCL/STIR/issues/1827>Issue #1827</a>.
     </li>
   </ul>
 

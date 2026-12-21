@@ -99,7 +99,7 @@ do_segments(DiscretisedDensity<3, float>& image,
       for (int segment_num = start_segment_num; segment_num <= end_segment_num; ++segment_num)
         for (int view = start_view; view <= end_view; view++)
           {
-            ViewSegmentNumbers vs(view, segment_num);
+            ViewSegmentNumbers vs(view, segment_num, timing_num);
             symmetries_sptr->find_basic_view_segment_numbers(vs);
             if (find(already_processed.begin(), already_processed.end(), vs) != already_processed.end())
               continue;
@@ -111,8 +111,7 @@ do_segments(DiscretisedDensity<3, float>& image,
 
             if (fill_with_1)
               {
-                RelatedViewgrams<float> viewgrams_empty
-                    = proj_data_org.get_empty_related_viewgrams(vs, symmetries_sptr, false, timing_num);
+                RelatedViewgrams<float> viewgrams_empty = proj_data_org.get_empty_related_viewgrams(vs, symmetries_sptr);
                 // proj_data_org.get_empty_related_viewgrams(vs.view_num(),vs.segment_num(), symmetries_sptr);
 
                 RelatedViewgrams<float>::iterator r_viewgrams_iter = viewgrams_empty.begin();
@@ -139,9 +138,7 @@ do_segments(DiscretisedDensity<3, float>& image,
                 RelatedViewgrams<float> viewgrams
                     = proj_data_org.get_related_viewgrams(vs,
                                                           // proj_data_org.get_related_viewgrams(vs.view_num(),vs.segment_num(),
-                                                          symmetries_sptr,
-                                                          false,
-                                                          timing_num);
+                                                          symmetries_sptr);
                 RelatedViewgrams<float>::iterator r_viewgrams_iter = viewgrams.begin();
 
                 while (r_viewgrams_iter != viewgrams.end())

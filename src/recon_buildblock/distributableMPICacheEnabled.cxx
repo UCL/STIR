@@ -87,28 +87,27 @@ get_viewgrams(shared_ptr<RelatedViewgrams<float>>& y,
               const ViewSegmentNumbers& view_segment_num,
               const int timing_pos_num)
 {
+  const ViewgramIndices viewgram_indices(view_segment_num.view_num(), view_segment_num.segment_num(), timing_pos_num);
   if (!is_null_ptr(binwise_correction))
     {
-      additive_binwise_correction_viewgrams.reset(new RelatedViewgrams<float>(
-          binwise_correction->get_related_viewgrams(view_segment_num, symmetries_ptr, false, timing_pos_num)));
+      additive_binwise_correction_viewgrams.reset(
+          new RelatedViewgrams<float>(binwise_correction->get_related_viewgrams(viewgram_indices, symmetries_ptr)));
     }
 
   if (read_from_proj_dat)
     {
-      y.reset(new RelatedViewgrams<float>(
-          proj_dat_ptr->get_related_viewgrams(view_segment_num, symmetries_ptr, false, timing_pos_num)));
+      y.reset(new RelatedViewgrams<float>(proj_dat_ptr->get_related_viewgrams(viewgram_indices, symmetries_ptr)));
     }
   else
     {
-      y.reset(new RelatedViewgrams<float>(
-          proj_dat_ptr->get_empty_related_viewgrams(view_segment_num, symmetries_ptr, false, timing_pos_num)));
+      y.reset(new RelatedViewgrams<float>(proj_dat_ptr->get_empty_related_viewgrams(viewgram_indices, symmetries_ptr)));
     }
 
   // multiplicative correction
   if (!is_null_ptr(normalisation_sptr) && !normalisation_sptr->is_trivial())
     {
-      mult_viewgrams_sptr.reset(new RelatedViewgrams<float>(
-          proj_dat_ptr->get_empty_related_viewgrams(view_segment_num, symmetries_ptr, false, timing_pos_num)));
+      mult_viewgrams_sptr.reset(
+          new RelatedViewgrams<float>(proj_dat_ptr->get_empty_related_viewgrams(viewgram_indices, symmetries_ptr)));
       mult_viewgrams_sptr->fill(1.F);
       normalisation_sptr->undo(*mult_viewgrams_sptr);
     }

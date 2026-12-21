@@ -216,7 +216,8 @@ ForwardProjectorByBin::forward_project(ProjData& proj_data, int subset_num, int 
             info(format("Processing view {} of segment {} of TOF bin {}", vs.view_num(), vs.segment_num(), k), 3);
           else
             info(format("Processing view {} of segment {}", vs.view_num(), vs.segment_num()), 3);
-          RelatedViewgrams<float> viewgrams = proj_data.get_empty_related_viewgrams(vs, symmetries_sptr, false, k);
+          RelatedViewgrams<float> viewgrams
+              = proj_data.get_empty_related_viewgrams(ViewgramIndices(vs.view_num(), vs.segment_num(), k), symmetries_sptr);
           forward_project(viewgrams);
 #ifdef STIR_OPENMP
 #  pragma omp critical(FORWARDPROJ_SETVIEWGRAMS)

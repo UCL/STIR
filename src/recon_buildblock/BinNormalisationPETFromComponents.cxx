@@ -211,7 +211,7 @@ BinNormalisationPETFromComponents::apply(RelatedViewgrams<float>& viewgrams) con
   shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(viewgrams.get_symmetries_ptr()->clone());
 
   // divide, but need to handle 0/0
-  const auto invnorm_relv = invnorm_proj_data_sptr->get_related_viewgrams(vs_num, symmetries_sptr, false);
+  const auto invnorm_relv = invnorm_proj_data_sptr->get_related_viewgrams(vs_num, symmetries_sptr);
   auto v_iter = viewgrams.begin();
   auto invnorm_v_iter = invnorm_relv.begin();
   while (v_iter != viewgrams.end())
@@ -228,7 +228,7 @@ BinNormalisationPETFromComponents::undo(RelatedViewgrams<float>& viewgrams) cons
   this->check(*viewgrams.get_proj_data_info_sptr());
   const auto vs_num = viewgrams.get_basic_view_segment_num();
   shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(viewgrams.get_symmetries_ptr()->clone());
-  viewgrams *= invnorm_proj_data_sptr->get_related_viewgrams(vs_num, symmetries_sptr, false);
+  viewgrams *= invnorm_proj_data_sptr->get_related_viewgrams(vs_num, symmetries_sptr);
 }
 
 float

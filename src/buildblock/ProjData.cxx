@@ -251,6 +251,13 @@ ProjData::get_empty_segment_by_view(const SegmentIndices& ind) const
 
 RelatedViewgrams<float>
 ProjData::get_empty_related_viewgrams(const ViewgramIndices& ind,
+                                      const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_used) const
+{
+  return RelatedViewgrams<float>(proj_data_info_sptr, symmetries_used, ind);
+}
+
+RelatedViewgrams<float>
+ProjData::get_empty_related_viewgrams(const ViewgramIndices& ind,
                                       const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_used,
                                       const bool make_num_tangential_poss_odd,
                                       const int timing_pos) const
@@ -259,6 +266,21 @@ ProjData::get_empty_related_viewgrams(const ViewgramIndices& ind,
     error("make_num_tangential_poss_odd is no longer supported");
   return RelatedViewgrams<float>(
       proj_data_info_sptr, symmetries_used, ViewgramIndices(ind.view_num(), ind.segment_num(), timing_pos));
+}
+
+RelatedViewgrams<float>
+ProjData::get_related_viewgrams(const ViewgramIndices& viewgram_indices,
+                                const shared_ptr<DataSymmetriesForViewSegmentNumbers>& symmetries_used) const
+{
+  // call the deprecated version, such that a derived class that overrides it is still used
+#if defined __GNUC__
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+  return this->get_related_viewgrams(viewgram_indices, symmetries_used, false, viewgram_indices.timing_pos_num());
+#if defined __GNUC__
+#  pragma GCC diagnostic pop
+#endif
 }
 
 RelatedViewgrams<float>

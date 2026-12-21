@@ -327,7 +327,7 @@ do_segments(const VoxelsOnCartesianGrid<float>& image,
       for (int segment_num = start_segment_num; segment_num <= end_segment_num; ++segment_num)
         for (int view = start_view; view <= end_view; view++)
           {
-            ViewSegmentNumbers vs(view, segment_num);
+            ViewSegmentNumbers vs(view, segment_num, timing_pos_num);
             symmetries_sptr->find_basic_view_segment_numbers(vs);
             if (find(already_processed.begin(), already_processed.end(), vs) != already_processed.end())
               continue;
@@ -337,7 +337,7 @@ do_segments(const VoxelsOnCartesianGrid<float>& image,
             cerr << "Processing view " << vs.view_num() << " of segment " << vs.segment_num() << " of timing position index "
                  << timing_pos_num << endl;
 
-            RelatedViewgrams<float> viewgrams = proj_data.get_empty_related_viewgrams(vs, symmetries_sptr, false, timing_pos_num);
+            RelatedViewgrams<float> viewgrams = proj_data.get_empty_related_viewgrams(vs, symmetries_sptr);
             forw_projector.forward_project(viewgrams,
                                            viewgrams.get_min_axial_pos_num(),
                                            viewgrams.get_max_axial_pos_num(),
