@@ -226,7 +226,7 @@ make_symmetric_object(VoxelsOnCartesianGrid<float>& emission_map)
   const float z_centre = (emission_map.get_min_z() + emission_map.get_max_z()) / 2.F * z_voxel_size;
   // choose a length that isn't exactly equal to a number of planes (or half), as that
   // is sensitive to rounding error
-  auto cylinder = EllipsoidalCylinder(z_voxel_size * 4.5, 80, 80, CartesianCoordinate3D<float>(z_centre, 0, 0));
+  auto cylinder = EllipsoidalCylinder(z_voxel_size * 4.5, 80.5, 80.5, CartesianCoordinate3D<float>(z_centre, 0, 0));
   cylinder.construct_volume(emission_map, CartesianCoordinate3D<int>(1, 1, 1));
 }
 
