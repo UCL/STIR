@@ -216,10 +216,11 @@ BackProjectorByBin::back_project(const ProjData& proj_data, int subset_num, int 
 #ifdef STIR_OPENMP
           RelatedViewgrams<float> viewgrams;
 #  pragma omp critical(BACKPROJECTORBYBIN_GETVIEWGRAMS)
-          viewgrams = proj_data.get_related_viewgrams(vs, symmetries_sptr, false, k);
+          viewgrams = proj_data.get_related_viewgrams(ViewgramIndices(vs.view_num(), vs.segment_num(), k), symmetries_sptr);
           info(format("Processing view {} of segment {}, TOF bin {}", vs.view_num(), vs.segment_num(), k), 3);
 #else
-          const RelatedViewgrams<float> viewgrams = proj_data.get_related_viewgrams(vs, symmetries_sptr, false, k);
+          const RelatedViewgrams<float> viewgrams
+              = proj_data.get_related_viewgrams(ViewgramIndices(vs.view_num(), vs.segment_num(), k), symmetries_sptr);
           info(format("Processing view {} of segment {}, TOF bin {}", vs.view_num(), vs.segment_num(), k), 3);
 #endif
 

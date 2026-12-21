@@ -137,8 +137,7 @@ ForwardProjectorByBinParallelproj::actual_forward_project(RelatedViewgrams<float
       || (max_tangential_pos_num != this->_proj_data_info_sptr->get_max_tangential_pos_num()))
     error("STIR wrapping of Parallelproj projectors current only handles projecting all data");
 
-  viewgrams = _projected_data_sptr->get_related_viewgrams(
-      viewgrams.get_basic_view_segment_num(), _symmetries_sptr, false, viewgrams.get_basic_timing_pos_num());
+  viewgrams = _projected_data_sptr->get_related_viewgrams(viewgrams.get_basic_viewgram_indices(), _symmetries_sptr);
 }
 
 static void

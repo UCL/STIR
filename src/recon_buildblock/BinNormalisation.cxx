@@ -158,7 +158,7 @@ BinNormalisation::apply(ProjData& proj_data, shared_ptr<DataSymmetriesForViewSeg
 #  pragma omp critical(BINNORMALISATION_APPLY__VIEWGRAMS)
 #endif
           {
-            viewgrams = proj_data.get_related_viewgrams(vs, symmetries_sptr, false, k);
+            viewgrams = proj_data.get_related_viewgrams(ViewgramIndices(vs.view_num(), vs.segment_num(), k), symmetries_sptr);
           }
 
           this->apply(viewgrams);
@@ -206,7 +206,7 @@ BinNormalisation::undo(ProjData& proj_data, shared_ptr<DataSymmetriesForViewSegm
 #  pragma omp critical(BINNORMALISATION_UNDO__VIEWGRAMS)
 #endif
           {
-            viewgrams = proj_data.get_related_viewgrams(vs, symmetries_sptr, false, k);
+            viewgrams = proj_data.get_related_viewgrams(ViewgramIndices(vs.view_num(), vs.segment_num(), k), symmetries_sptr);
           }
 
           this->undo(viewgrams);
