@@ -327,7 +327,7 @@ jobs:
               python -m pip install numpy pytest matplotlib
               ;;
             (*)
-              python -m pip install numpy pytest matplotlib 'cmake>=3.31'
+              python -m pip install numpy pytest matplotlib 'cmake>=3.31' 'swig>=4.5'
               ;;
           esac
 
