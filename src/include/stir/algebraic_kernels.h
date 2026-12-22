@@ -1,3 +1,24 @@
+/*
+    Copyright (C) 2026, University College London
+    Copyright (C) 2026, UMCG
+    Copyright (C) 2026, STFC
+    This file is part of STIR.
+
+    SPDX-License-Identifier: Apache-2.0
+
+    See STIR/LICENSE.txt for details
+*/
+/*!
+  \file
+  \ingroup CUDA
+  \brief CUDA kernels for element-wise operations on arrays
+
+  \author Valerio Cosmi
+  \author Matteo Neel Colombo
+  \author Casper da Costa-Luis
+  \author Kris Thielemans
+*/
+
 #ifndef __stir_CUDA_ALGEBRAIC_KERNELS_H__
 #define __stir_CUDA_ALGEBRAIC_KERNELS_H__
 

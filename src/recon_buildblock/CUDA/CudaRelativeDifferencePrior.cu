@@ -1,5 +1,6 @@
 /*
     Copyright (C) 2020, 2024, University College London
+    Copyright (C) 2026, UMCG
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -16,6 +17,7 @@
   \author Imraj Singh
   \author Kris Thielemans
   \author Robert Twyman
+  \author Valerio Cosmi
 */
 
 #include "stir/recon_buildblock/CUDA/CudaRelativeDifferencePrior.h"

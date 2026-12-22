@@ -1,5 +1,6 @@
 /*
     Copyright (C) 2026 University College London
+    Copyright (C) 2026, STFC
 
     This file is part of STIR.
 
@@ -15,6 +16,7 @@
   \brief tests for the cuda_utilities in .cxx
 
   \author Kris Thielemans
+  \author Casper da Costa-Luis
 */
 
 #include "stir/cuda_utilities.h"

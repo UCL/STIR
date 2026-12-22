@@ -3,6 +3,7 @@
 /*
     Copyright (C) 2025, University of Milano-Bicocca
     Copyright (C) 2025, University College London
+    Copyright (C) 2026, UMCG
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -16,6 +17,7 @@
   \brief Implementation of the stir::CudaGibbsPenalty class
 
   \author Matteo Neel Colombo
+  \author Valerio Cosmi
   \author Kris Thielemans
 */
 

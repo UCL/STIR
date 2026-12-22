@@ -1,4 +1,21 @@
-// CUDA kernels for element-wise operations on arrays
+/*
+    Copyright (C) 2026, University College London
+    Copyright (C) 2026, UMCG
+    Copyright (C) 2026, STFC
+    This file is part of STIR.
+
+    SPDX-License-Identifier: Apache-2.0
+
+    See STIR/LICENSE.txt for details
+*/
+/*!
+  \file
+  \ingroup CUDA
+  \brief CUDA kernels for element-wise operations on arrays
+
+  \author Kris Thielemans
+  \author Matteo Neel Colombo
+*/
 
 #include "stir/algebraic_kernels.h"
 #include "cuvec.cuh"

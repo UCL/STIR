@@ -1,6 +1,8 @@
 /*
     Copyright (C) 2024, 2026, University College London
     Copyright (C) 2025, University of Milano-Bicocca
+    Copyright (C) 2026, UMCG
+    Copyright (C) 2026, STFC
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -18,6 +20,8 @@
 
   \author Kris Thielemans
   \author Matteo Neel Colombo
+  \author Valerio Cosmi
+  \author Casper da Costa-Luis
 */
 #include "stir/Array.h"
 #include "stir/info.h"
