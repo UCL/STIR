@@ -4,7 +4,8 @@
     Copyright (C) 2000 PARAPET partners
     Copyright (C) 2000 - 2011-01-11, Hammersmith Imanet Ltd
     Copyright (C) 2011-07-01 - 2012, Kris Thielemans
-    Copyright (C) 2023 - 2025, University College London
+    Copyright (C) 2023 - 2026, University College London
+    Copyright (C) 2026, UMCG
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0 AND License-ref-PARAPET-license
@@ -17,6 +18,7 @@
   \brief inline implementations for the stir::Array class
 
   \author Kris Thielemans (with help from Alexey Zverovich)
+  \author Valerio Cosmi
   \author PARAPET project
 
 
@@ -32,6 +34,10 @@
 #  define DEBINFO(args) info(args)
 #else
 #  define DEBINFO(ARGS)
+#endif
+
+#ifdef STIR_WITH_CUDA
+#  include "stir/algebraic_kernels.h"
 #endif
 
 START_NAMESPACE_STIR
@@ -543,6 +549,10 @@ Array<num_dimensions, elemT>::xapyb(const Array& x, const elemT a, const Array& 
   this->check_state();
   if ((this->get_index_range() != x.get_index_range()) || (this->get_index_range() != y.get_index_range()))
     error("Array::xapyb: index ranges don't match");
+#ifdef STIR_WITH_CUDA
+  if (detail::try_cuda_xapyb(*this, x, a, y, b))
+    return;
+#endif
 
   typename Array::full_iterator this_iter = this->begin_all();
   typename Array::const_full_iterator x_iter = x.begin_all();
@@ -994,6 +1004,230 @@ Array<1, elemT>::at(const BasicCoordinate<1, int>& c)
 {
   return (*this).at(c[1]);
 };
+
+// Numerical operators
+// n-D
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator+=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<AddOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator+=(x);
+  return *this;
+}
+
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator-=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<SubOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator-=(x);
+  return *this;
+}
+
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator*=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<MultOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator*=(x);
+  return *this;
+}
+
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator/=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<DivOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator/=(x);
+  return *this;
+}
+
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator+=(const elemT x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<AddOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator+=(x);
+  return *this;
+}
+
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator-=(const elemT x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<SubOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator-=(x);
+  return *this;
+}
+
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator*=(const elemT x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<MultOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator*=(x);
+  return *this;
+}
+
+template <int num_dimensions, typename elemT>
+Array<num_dimensions, elemT>&
+Array<num_dimensions, elemT>::operator/=(const elemT x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<DivOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator/=(x);
+  return *this;
+}
+
+// 1-D
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator+=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<AddOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator+=(x);
+  return *this;
+}
+
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator-=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<SubOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator-=(x);
+  return *this;
+}
+
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator*=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<MultOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator*=(x);
+  return *this;
+}
+
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator/=(const self& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<DivOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator/=(x);
+  return *this;
+}
+
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator+=(const elemT& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<AddOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator+=(x);
+  return *this;
+}
+
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator-=(const elemT& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<SubOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator-=(x);
+  return *this;
+}
+
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator*=(const elemT& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<MultOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator*=(x);
+  return *this;
+}
+
+template <typename elemT>
+Array<1, elemT>&
+Array<1, elemT>::operator/=(const elemT& x)
+{
+#ifdef STIR_WITH_CUDA
+  detail::ArrayOpGuard guard;
+  if (guard.is_outermost() && detail::try_cuda_assign<DivOp>(*this, x))
+    return *this;
+#endif
+  base_type::operator/=(x);
+  return *this;
+}
+
+template <typename elemT>
+void
+Array<1, elemT>::xapyb(const self& x, const elemT a, const self& y, const elemT b)
+{
+#ifdef STIR_WITH_CUDA
+  if (this->get_min_index() == x.get_min_index() && this->get_max_index() == x.get_max_index()
+      && this->get_min_index() == y.get_min_index() && this->get_max_index() == y.get_max_index()
+      && detail::try_cuda_xapyb(*this, x, a, y, b))
+    return;
+#endif
+  base_type::xapyb(x, a, y, b);
+}
 
 END_NAMESPACE_STIR
 

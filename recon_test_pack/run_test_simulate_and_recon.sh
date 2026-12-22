@@ -118,12 +118,10 @@ for recon in FBP2D FBP3DRP SRT2D SRT2DSPECT GRD2D DDSR2D OSMAPOSL OSSPS ; do
     if stir_list_registries |grep -i parallelproj > /dev/null
     then
       extra_par_files=`ls CUDA/${recon}_test_sim*.par 2> /dev/null`
-      if [ -n "$TRAVIS" -o -n "$GITHUB_WORKSPACE" ]; then
-        # The code runs inside Travis or GHA
-        if [ -n "$extra_par_files" ]; then
-          echo "Not running ${extra_par_files} due to no CUDA run-time"
-          extra_par_files=""
-        fi
+      # run the CUDA tests only where a GPU is available (e.g. the self-hosted runner, see #1764)
+      if [ -n "$extra_par_files" ] && ! command -v nvidia-smi > /dev/null 2>&1; then
+        echo "Not running ${extra_par_files} due to no CUDA run-time"
+        extra_par_files=""
       fi
     fi
   fi

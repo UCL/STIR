@@ -37,6 +37,9 @@
 #include <iostream>
 #include <cstring>
 #include <algorithm>
+#ifdef STIR_WITH_CUDA
+#  include "stir/cuda_utilities.h"
+#endif
 
 using std::string;
 using std::streamoff;
@@ -94,7 +97,15 @@ ProjDataInMemory::initialise_layout_metadata()
 void
 ProjDataInMemory::create_buffer(const bool initialise_with_0)
 {
+#ifdef STIR_WITH_CUDA
+  auto sp = allocate_buffer<float>(this->size_all(), initialise_with_0);
+
+  Array<1, float> new_buffer(IndexRange<1>(0, this->size_all() - 1), sp);
+
+  swap(this->buffer, new_buffer);
+#else
   this->buffer.resize(0, this->size_all() - 1, initialise_with_0);
+#endif
 }
 
 ///////////////// /set functions
