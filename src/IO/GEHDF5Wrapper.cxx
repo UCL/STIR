@@ -460,7 +460,7 @@ GEHDF5Wrapper::initialise_proj_data_info_from_HDF5()
 
   this->proj_data_info_sptr
       = ProjDataInfo::construct_proj_data_info(scanner_sptr,
-                                               /*span*/ 2,
+                                               /*span*/ this->is_list_file() ? 1 : 2,
                                                /* max_delta*/ scanner_sptr->get_num_rings() - 1,
                                                /* num_views */ scanner_sptr->get_num_detectors_per_ring() / 2,
                                                /* num_tangential_poss */ scanner_sptr->get_max_num_non_arccorrected_bins(),
