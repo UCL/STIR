@@ -83,6 +83,10 @@
       <br>
       Fixing <a href=https://github.com/UCL/STIR/issues/1838>issue #1838</a>.
     </li>
+    <li>
+      The Python projection data viewer (<code>stir.projdata_visualisation</code>) no longer crashes Python when
+      <code>launch_GUI</code> is called more than once in the same session.
+    </li>
  </ul>
 
   <h3>New functionality</h3>
@@ -118,6 +122,12 @@
       conditions by using <code>atomic</code> operations.
       <br>
       See <a href=https://github.com/UCL/STIR/pull/1811>PR #1811</a>.
+    </li>
+    <li>
+      The Python projection data viewer (<code>stir.projdata_visualisation</code>) now needs PyQt6 (instead of PyQt5)
+      and matplotlib 3.5 or later.
+      <br>
+      See <a href=https://github.com/UCL/STIR/issues/1796>issue #1796</a>.
     </li>
   </ul>
 <!--
