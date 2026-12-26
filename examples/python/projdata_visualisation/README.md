@@ -30,3 +30,17 @@ where `<ProjData filename>` is an optional filename CLI argument. Alternatively,
 
 For usage using an existing python session, i.e. with projection data already loaded, see the example `demo_ProjDataVisualisation.py`.
 
+## Installing the requirements with uv
+The Python packages that the viewer and its tests need are listed in `pyproject.toml`. [uv](https://docs.astral.sh/uv/) can install them in a separate environment (`.venv` in this directory) and use that to run a command, all in one step.
+
+STIR itself is not on PyPI, so it still has to come from your own build. Use the Python version that you built STIR with, for instance 3.12. From the top directory of the STIR source:
+
+```
+export PYTHONPATH=${STIR_INSTALL_DIR}/python
+# run the viewer
+uv run --python 3.12 --project examples/python/projdata_visualisation python -m stir.projdata_visualisation
+# run its tests
+uv run --python 3.12 --project examples/python/projdata_visualisation --group test python -m pytest src/swig/test/python/test_projdata_visualisation.py
+```
+
+Without uv, you can install the packages listed in `pyproject.toml` with `pip` or `conda`.

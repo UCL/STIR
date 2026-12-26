@@ -1,0 +1,26 @@
+# Python packages needed by the projection data viewer (stir.projdata_visualisation) and its tests.
+# See README.md for how to use this file.
+#
+# STIR's Python module is not listed, as it comes from your own STIR build and is not on PyPI.
+
+[project]
+name = "stir-projdata-visualisation"
+version = "0" # not used, the viewer is part of STIR
+description = "Qt based visualisation of STIR projection data"
+requires-python = ">=3.10"
+dependencies = [
+    "matplotlib",
+    "numpy",
+    "PyQt5",
+]
+
+[dependency-groups]
+test = [
+    "pytest",
+    # the tests also work with a PyQt6 version of the viewer
+    "PyQt6",
+]
+
+[tool.uv]
+# The viewer is installed by STIR's CMake files. Only install the packages above.
+package = false
