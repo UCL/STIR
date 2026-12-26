@@ -280,7 +280,9 @@ def launch_GUI(projdata=None):
     Function to open the ProjDataVisualisation GUI window. Will not exit python on window close.
     projdata: Proj data to be visualised. Can be either a stir.ProjData object, a file path (str) or None. If None, an empty GUI will be opened.
     """
-    app = QApplication([])
+    # Reuse an existing QApplication (e.g. from a previous call, as matplotlib keeps it alive).
+    # Qt allows only one, and creating another crashes Python.
+    app = QApplication.instance() or QApplication([])
     gallery = ProjDataVisualisationWidgetGallery()
     
     if isinstance(projdata, str):
