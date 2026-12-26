@@ -14,7 +14,7 @@
         },
         {
             "name": "^11^Carbon",
-            "data_source":  "http://www.lnhb.fr/nuclides/N-13_tables.pdf",
+            "data_source":  "http://www.lnhb.fr/nuclides/C-11_tables.pdf",
             "decays": [
                 {  "modality": "PET",
                    "keV": 511,
@@ -51,8 +51,9 @@
             "decays": [
                 {  "modality": "PET",
                    
+                   "keV": 511,
                    "branching_ratio": 0.1752,
-                   "half_life": 45721.144
+                   "half_life": 45721.44
                 }      ]
             
         },
@@ -62,7 +63,7 @@
             "decays": [
                 {  "modality": "PET",
                    "keV": 511,
-                   "branching_ratio": 0.8768,
+                   "branching_ratio": 0.8888,
                    "half_life": 4069.8
                 }
             ]
@@ -94,9 +95,9 @@
             "data_source":  "http://www.lnhb.fr/nuclides/I-131_tables.pdf",
             "decays": [
                 {  "modality": "nucmed",
-                   "kev": 364.489,
+                   "keV": 364.489,
                    "branching_ratio": 0.812,
-                   "half_life": 693446.4
+                   "half_life": 693213.12
                 }
             ]
             
