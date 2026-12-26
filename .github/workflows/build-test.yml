@@ -330,8 +330,10 @@ jobs:
               python -m pip install numpy pytest matplotlib
               ;;
             (*)
-              # PyQt5 or PyQt6 is needed to test projdata_visualisation (depending on its version)
-              python -m pip install numpy pytest matplotlib PyQt5 PyQt6 'cmake>=3.31'
+              python -m pip install numpy pytest matplotlib 'cmake>=3.31' uv
+              # install what is needed to test projdata_visualisation
+              VIEWER_PYPROJECT=examples/python/projdata_visualisation/pyproject.toml
+              uv pip install -r ${VIEWER_PYPROJECT} --group ${VIEWER_PYPROJECT}:test
               ;;
           esac
 
