@@ -11,6 +11,8 @@
 #
 #    See STIR/LICENSE.txt for details
 
+import weakref
+
 from stir import * # noqa: F401
 # for Python2 and itertools.zip->zip (as in Python 3) 
 try:
@@ -79,3 +81,21 @@ def test_ProjData():
     seg0=projdata.get_segment_by_sinogram(0).as_array()
     assert(seg0.max() == 2)
 
+def check_as_array_is_freed(stir_object):
+    """The numpy array returned by as_array() has to be freed when it is no longer used."""
+    np=stir_object.as_array()
+    ref=weakref.ref(np)
+    assert ref() is np
+    del np
+    assert ref() is None
+
+def test_as_array_is_freed():
+    check_as_array_is_freed(FloatArray2D(IndexRange2D(Int2BasicCoordinate((3,4)))))
+    check_as_array_is_freed(FloatArray3D(IndexRange3D(Int3BasicCoordinate((3,4,5)))))
+    s=Scanner.get_scanner_from_name("ECAT 962")
+    projdatainfo=ProjDataInfo.construct_proj_data_info(s,3,9,8,6)
+    projdata=ProjDataInMemory(ExamInfo(), projdatainfo)
+    check_as_array_is_freed(projdata)
+    check_as_array_is_freed(projdata.get_segment_by_sinogram(0))
+    check_as_array_is_freed(projdata.get_segment_by_view(0))
+    check_as_array_is_freed(projdata.get_sinogram(0,0))

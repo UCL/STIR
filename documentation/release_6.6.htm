@@ -77,6 +77,12 @@
       <br>
       Fixing <a href=https://github.com/UCL/STIR/issues/1815>issue #1815</a>.
     </li>
+    <li>
+      Python: the numpy array returned by <code>as_array()</code> was never freed (since STIR 6.3), such that memory use
+      increased with every call.
+      <br>
+      Fixing <a href=https://github.com/UCL/STIR/issues/1833>issue #1833</a>.
+    </li>
  </ul>
 
   <h3>New functionality</h3>
