@@ -15,8 +15,8 @@ The visualization window will be automatically updated. Additionally, the ProjDa
 ## Requirements
 - Python 3
 - STIR installed with python support (`${STIR_INSTALL_DIR}/python` in `$PYTHONPATH`)
-- Matplotlib
-- PyQT5
+- Matplotlib 3.5 or later
+- PyQt6
 
 ## Usage
 ### Command Line Interface Usage:
