@@ -12,7 +12,7 @@
 # See STIR/LICENSE.txt for details
 
 """
-Qt5 based visualisation of projection data.
+Qt6 based visualisation of projection data.
 
 You probably want to either
 
@@ -25,17 +25,24 @@ or from within python
 """
 import sys
 
-from PyQt5.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
                              QRadioButton, QPushButton, QStyleFactory, QVBoxLayout, QFileDialog, QLineEdit)
 
-from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.backends.backend_qt5agg import NavigationToolbar2QT as NavigationToolbar
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
 import matplotlib.pyplot as plt
+from matplotlib.backends.qt_compat import QT_API as MATPLOTLIB_QT_API
 
 from .BackendTools.STIRInterface import ProjDataVisualisationBackend, ProjDataDims
 from .BackendTools.UIGroupboxProjdataDimensions import UIGroupboxProjDataDimensions
 
 import stir
+
+# matplotlib keeps using the first Qt binding it loaded. Its widgets cannot be combined with those of another binding.
+if MATPLOTLIB_QT_API != "PyQt6":
+    raise ImportError(f"projdata_visualisation needs PyQt6, but matplotlib is already using {MATPLOTLIB_QT_API}. "
+                      "Restart Python, then either import stir.projdata_visualisation before using matplotlib, "
+                      "or set the environment variable QT_API=pyqt6 first.")
 
 class ProjDataVisualisationWidgetGallery(QDialog):
     def __init__(self, parent=None):
@@ -55,10 +62,7 @@ class ProjDataVisualisationWidgetGallery(QDialog):
         styleLabel.setBuddy(styleComboBox)
         self.useStylePaletteCheckBox = QCheckBox("&Use style's standard palette")
         self.useStylePaletteCheckBox.setChecked(True)
-        try: # Required for PyQt version >= v5.14
-            styleComboBox.textActivated.connect(self.change_UI_style)
-        except AttributeError: 
-            styleComboBox.activated.connect(self.change_UI_style)
+        styleComboBox.textActivated.connect(self.change_UI_style)
         self.useStylePaletteCheckBox.toggled.connect(self.change_UI_palette)
 
 
@@ -295,5 +299,5 @@ def launch_GUI(projdata=None):
             raise TypeError("projdata must be stir.ProjData, None or str")
 
     gallery.show()
-    app.exec_()
+    app.exec()
     print("ProjDataVisualisationWidgetGallery closed!")
