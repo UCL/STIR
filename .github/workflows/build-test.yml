@@ -282,6 +282,8 @@ jobs:
 
               # other dependencies
               sudo apt install -y libboost-dev libhdf5-serial-dev swig python3-dev nlohmann-json3-dev ninja-build
+              # libraries needed by PyQt (used by the tests of projdata_visualisation)
+              sudo apt install -y libegl1 libgl1 libfontconfig1 libdbus-1-3
               if test "${{matrix.ITK}}XX" == "ONXX"; then
                 sudo apt install -y libinsighttoolkit5-dev
               fi
@@ -328,7 +330,10 @@ jobs:
               python -m pip install numpy pytest matplotlib
               ;;
             (*)
-              python -m pip install numpy pytest matplotlib 'cmake>=3.31'
+              python -m pip install numpy pytest matplotlib 'cmake>=3.31' uv
+              # install what is needed to test projdata_visualisation
+              VIEWER_PYPROJECT=examples/python/projdata_visualisation/pyproject.toml
+              uv pip install -r ${VIEWER_PYPROJECT} --group ${VIEWER_PYPROJECT}:test
               ;;
           esac
 

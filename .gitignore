@@ -19,6 +19,10 @@
 __pycache__/
 *.py[cod]
 
+# Files created by uv
+/examples/python/projdata_visualisation/.venv/
+/examples/python/projdata_visualisation/uv.lock
+
 
 # Executables
 *.exe
