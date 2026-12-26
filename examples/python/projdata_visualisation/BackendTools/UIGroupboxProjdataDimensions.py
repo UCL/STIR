@@ -10,8 +10,8 @@
 # See STIR/LICENSE.txt for details
 
 from .STIRInterface import ProjDataDims, ProjDataVisualisationBackend
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QGroupBox, QGridLayout, QLabel, QSpinBox, QDoubleSpinBox, QSlider
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QGroupBox, QGridLayout, QLabel, QSpinBox, QDoubleSpinBox, QSlider
 import sys
 import math
 import stir
@@ -323,15 +323,12 @@ class UISliderSpinboxItem:
             self.__spinbox = QDoubleSpinBox(groupbox)
 
         # Slider
-        try: # Qt.Orientation.Horizontal required more recent versions of PyQt
-            orientation = Qt.Orientation.Horizontal
-        except AttributeError: # Qt.Horizontal required for PyQt version <= v5.10.1
-            orientation = Qt.Horizontal
+        orientation = Qt.Orientation.Horizontal
         if int_values:
             self.__slider = QSlider(orientation, groupbox)
         else:
             self.__slider = DoubleSlider(orientation, groupbox)
-        self.__slider.setTickPosition(QSlider.TicksBelow)
+        self.__slider.setTickPosition(QSlider.TickPosition.TicksBelow)
         self.setRange(lower_limit, upper_limit)
         self.__spinbox.setValue(value)
         self.__slider.setValue(value)

@@ -10,7 +10,7 @@
 
 
 # test_ProjDataVisualisation.py 
-# This is a demo of how to use the ProjDataVisualisation PyQt5 GUI with projdata objects 
+# This is a demo of how to use the ProjDataVisualisation PyQt6 GUI with projdata objects 
 import os
 import stir
 from stir.projdata_visualisation import launch_GUI
