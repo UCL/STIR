@@ -9,16 +9,14 @@ version = "0" # not used, the viewer is part of STIR
 description = "Qt based visualisation of STIR projection data"
 requires-python = ">=3.10"
 dependencies = [
-    "matplotlib",
+    "matplotlib>=3.5",
     "numpy",
-    "PyQt5",
+    "PyQt6",
 ]
 
 [dependency-groups]
 test = [
     "pytest",
-    # the tests also work with a PyQt6 version of the viewer
-    "PyQt6",
 ]
 
 [tool.uv]

@@ -1,17 +1,15 @@
 # Tests for the projection data viewer (stir.projdata_visualisation)
 # Use as follows:
 #   python -m pytest test_projdata_visualisation.py
-# The tests do not need a display. They are skipped if matplotlib or the PyQt version
-# that the viewer uses is not available.
+# The tests do not need a display. They are skipped if PyQt6 or matplotlib is not available.
 
-#    Copyright (C) 2026 University College London
+#    Copyright (C) 2026 Robert Twyman Skelly
 #    This file is part of STIR.
 #
 #    SPDX-License-Identifier: Apache-2.0
 #
 #    See STIR/LICENSE.txt for details
 
-import importlib
 import os
 
 import numpy as np
@@ -24,17 +22,14 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 try:
     from stir.projdata_visualisation import ProjDataVisualisationWidgetGallery, QApplication, plt
+    from PyQt6.QtWidgets import QDoubleSpinBox, QSlider, QSpinBox
     from stir.projdata_visualisation.BackendTools.STIRInterface import ProjDataDims
 except ImportError as error:
-    # Not pytest.importorskip, as PyQt can be installed without the system libraries that it needs.
+    # Not pytest.importorskip, as PyQt6 can be installed without the system libraries that it needs.
     # Any other import problem is a failure.
-    if (error.name or "").split(".")[0] not in ("PyQt5", "PyQt6", "matplotlib"):
+    if (error.name or "").split(".")[0] not in ("PyQt6", "matplotlib"):
         raise
-    pytest.skip(f"PyQt or matplotlib not available: {error}", allow_module_level=True)
-
-# Use the same PyQt version as the viewer
-QtWidgets = importlib.import_module(QApplication.__module__)
-QDoubleSpinBox, QSlider, QSpinBox = QtWidgets.QDoubleSpinBox, QtWidgets.QSlider, QtWidgets.QSpinBox
+    pytest.skip(f"PyQt6 or matplotlib not available: {error}", allow_module_level=True)
 
 NUM_VIEWS = 36
 NUM_TANGENTIAL_POSS = 11

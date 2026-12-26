@@ -34,4 +34,5 @@ dependencies:
   - pip
   - pytest
   - matplotlib # for pytests
+  - pyqt6 # for projdata_visualisation and its pytests
   
