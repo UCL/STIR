@@ -6,7 +6,9 @@ set(${dir_LIB_SOURCES}
 	Quaternion.cxx 
 )
 
-include(stir_lib_target)
+target_sources(${STIR_BUILDBLOCK_LIB} PRIVATE ${${dir_LIB_SOURCES}})
 
-target_link_libraries(${dir} PUBLIC ${STIR_BUILDBLOCK_LIB})
+set(TARGET ${STIR_BUILDBLOCK_LIB})
+
+# target_link_libraries(${dir} PUBLIC ${STIR_BUILDBLOCK_LIB})
 
