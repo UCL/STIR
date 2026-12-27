@@ -21,10 +21,12 @@ The visualization window will be automatically updated. Additionally, the ProjDa
 ## Usage
 ### Command Line Interface Usage:
 
+After installation of STIR (and setting `PYTHONPATH` appropriately), the following command line should work
+
 ```
-python ProjDataVisualisation.py <ProjData filename>
+python -m stir.projdata_visualisation -f ProjData_filename
 ```
-where `<ProjData filename>` is an optional filename CLI argument. Alternatively, this filename can be set in the GUI.
+where the optional `-f` argument is used to specify a filename. Alternatively, this filename can be set in the GUI.
 
 ### Demonstration usage:
 
