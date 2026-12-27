@@ -340,6 +340,8 @@
           **dataptr = *cpp_iter++;
         }
         while (iternext(iter));
+        // the iterator holds a reference to np, so np is never freed without this
+        NpyIter_Deallocate(iter);
 #else
         // generic alternative, but doesn't compile and might be slower
         auto iterator = PyObject_GetIter(np_array);
