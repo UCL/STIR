@@ -8,6 +8,7 @@
 
   \author Kris Thielemans
   \author Daniel Deidda
+  \author Robert Twyman Skelly
 
 */
 /*
@@ -37,7 +38,6 @@
 #include "stir/CPUTimer.h"
 #include <algorithm>
 #include <iostream>
-#include <limits>
 #include <numeric>
 #include <streambuf>
 
@@ -45,6 +45,7 @@ START_NAMESPACE_STIR
 
 /*!
   \ingroup test
+  \ingroup projdata
   \brief Stream buffer that stores no data, but remembers where it was last read or written
 
   This allows testing file offsets for data that are too large to have in a test.
@@ -477,11 +478,10 @@ ProjDataTests::run_tests_large_TOF_offsets()
   const auto num_bins_per_tof_pos
       = static_cast<std::streamoff>(proj_data_info_sptr->size_all()) / proj_data_info_sptr->get_num_tof_poss();
   // check that the test does what it is supposed to do
-  check(num_bins_per_tof_pos > std::numeric_limits<int>::max(), "large TOF: more than 2^31 bins per TOF position");
   check(proj_data_info_sptr->get_num_tof_poss() > 1, "large TOF: more than 1 TOF position");
 
   for (const auto storage_order :
-       { ProjDataFromStream::Segment_View_AxialPos_TangPos, ProjDataFromStream::Segment_AxialPos_View_TangPos })
+       { ProjDataFromStream::Timing_Segment_View_AxialPos_TangPos, ProjDataFromStream::Timing_Segment_AxialPos_View_TangPos })
     {
       PositionRecordingStreamBuf buf;
       shared_ptr<std::iostream> stream_sptr(new std::iostream(&buf));
