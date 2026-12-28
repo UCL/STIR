@@ -37,7 +37,7 @@ multiply_crystal_factors_help(ProjData& proj_data,
 {
   // we will duplicate TOF sinograms, so need to divide with their fraction
   const auto& scanner = *proj_data.get_proj_data_info().get_scanner_ptr();
-  if (scanner.is_tof_ready())
+  if (proj_data.get_proj_data_info().is_tof_data())
     {
       const float tof_bin_fraction = scanner.get_coincidence_window_width_in_ps()
                                      / (scanner.get_size_of_timing_pos() * proj_data.get_proj_data_info().get_tof_mash_factor());
