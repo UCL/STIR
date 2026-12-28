@@ -199,6 +199,10 @@ authors:
     - name: tokkot
     - family-names: El Katib
       given-names:  Mahmoud
+    - family-names: Naidu
+      given-names:  Tejaswi
+      orcid:        'https://orcid.org/0009-0003-7346-1772'
+      affiliation:  RankSaga Ltd
     - family-names: Thielemans
       given-names:  Kris
       orcid:        'https://orcid.org/0000-0002-5514-199X'
