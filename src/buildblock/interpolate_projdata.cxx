@@ -634,7 +634,7 @@ interpolate_projdata_3d(ProjData& proj_data_out,
   scanner_sptr->set_max_num_non_arccorrected_bins(proj_data_info_out.get_scanner_sptr()->get_max_num_non_arccorrected_bins());
   scanner_sptr->set_default_bin_size(proj_data_info_out.get_scanner_sptr()->get_default_bin_size());
   scanner_sptr->set_default_num_arccorrected_bins(proj_data_info_out.get_scanner_sptr()->get_default_num_arccorrected_bins());
-
+  scanner_sptr->set_up(); 
   auto proj_data_info_in_up_uptr = ProjDataInfo::construct_proj_data_info(scanner_sptr,
                                                                           1,
                                                                           (int)(proj_data_info_in.get_num_segments() / 2),
@@ -750,7 +750,7 @@ interpolate_projdata_3d(ProjData& proj_data_out,
             };
 
             auto segment = remove_interleaving
-                               ? make_non_interleaved_segment(*(make_non_interleaved_proj_data_info(proj_data_info_in)),
+                               ? make_non_interleaved_segment(make_non_interleaved_proj_data_info(proj_data_info_in),
                                                               proj_data_in.get_segment_by_sinogram(i_seg_in /*,i_tof_in*/))
                                : proj_data_in.get_segment_by_sinogram(i_seg_in /*,i_tof_in*/);
 
