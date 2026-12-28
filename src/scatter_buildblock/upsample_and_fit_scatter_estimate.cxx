@@ -79,7 +79,7 @@ ScatterEstimation::upsample_and_fit_scatter_estimate(ProjData& scaled_scatter_pr
   else
     {
       std::cout << " In 3D ... " << std::endl;
-      interpolate_projdata_3d(*interpolated_scatter, scatter_proj_data, spline_type);
+      interpolate_projdata_3d(*interpolated_scatter, scatter_proj_data, spline_type, actual_remove_interleaving);
       scaled_scatter_proj_data.fill_from(interpolated_scatter->begin());
     }
 

@@ -971,8 +971,8 @@ interpolate_projdata_3d(ProjData& proj_data_out,
   if (clean_up)
     {
       info("Cleaning up tmp_in_up");
-      // std::remove("tmp_in_up.hs");
-      // std::remove("tmp_in_up.s");
+      std::remove("tmp_in_up.hs");
+      std::remove("tmp_in_up.s");
     }
 
   return Succeeded::yes;
