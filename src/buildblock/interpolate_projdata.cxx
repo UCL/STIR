@@ -588,9 +588,10 @@ interpolate_blocks_on_cylindrical_projdata(ProjData& proj_data_out, const ProjDa
 SegmentBySinogram<float>
 make_swapped_segment(const SegmentBySinogram<float>& other_segment,
                      const ProjDataInfoCylindricalNoArcCorr& proj_data_info,
-                     const int target_segment_num)
+                     const int target_segment_num,
+                     const int target_timing_pos)
 {
-  auto result = proj_data_info.get_empty_segment_by_sinogram(target_segment_num, false);
+  auto result = proj_data_info.get_empty_segment_by_sinogram(target_segment_num, false, target_timing_pos);
 
   for (int axial_pos = result.get_min_index(); axial_pos <= result.get_max_index(); ++axial_pos)
     for (int view = result.get_min_view_num(); view <= result.get_max_view_num(); ++view)
@@ -640,7 +641,8 @@ interpolate_projdata_3d(ProjData& proj_data_out,
                                                                           (int)(proj_data_info_in.get_num_segments() / 2),
                                                                           proj_data_info_out.get_num_views(),
                                                                           proj_data_info_out.get_num_tangential_poss(),
-                                                                          false);
+                                                                          false,
+                                                                          proj_data_info_in.get_tof_mash_factor());
 
   if (proj_data_info_in.get_scanner_sptr()->get_scanner_geometry() == "BlocksOnCylindrical")
     {
@@ -686,8 +688,6 @@ interpolate_projdata_3d(ProjData& proj_data_out,
 
     info("interpolate_projdata: Interpolating views and tangential positions ...");
 
-    BasicCoordinate<3, BSpline::BSplineType> these_types;
-    these_types[2] = these_types[3] = spline_type;
     // these_types[1] = these_types[2] = these_types[3] = spline_type;
     // BSpline::BSplinesRegularGrid<3, float, float> proj_data_interpolator(these_types);
 
@@ -698,15 +698,17 @@ interpolate_projdata_3d(ProjData& proj_data_out,
 #    pragma omp parallel for schedule(dynamic)
 #  endif
 #endif
-#ifdef STIR_TOF
     for (int i_tof_in = proj_data_in_up_sptr->get_min_tof_pos_num(); i_tof_in <= proj_data_in_up_sptr->get_max_tof_pos_num();
          ++i_tof_in)
       {
-#endif
         for (int i_seg_in = proj_data_in_up_sptr->get_min_segment_num(); i_seg_in <= proj_data_in_up_sptr->get_max_segment_num();
              ++i_seg_in)
           {
-            info(boost::format("Now processing segment #: %1%") % i_seg_in);
+
+            BasicCoordinate<3, BSpline::BSplineType> these_types;
+            these_types[2] = these_types[3] = spline_type;
+
+            info(boost::format("Now processing segment #: %1%, %2%") % i_seg_in % i_tof_in);
             // for Cylindrical, spacing is regular in all directions, which makes mapping trivial
             std::function<BasicCoordinate<3, double>(const BasicCoordinate<3, int>&)> index_converter;
 
@@ -751,15 +753,17 @@ interpolate_projdata_3d(ProjData& proj_data_out,
 
             auto segment = remove_interleaving
                                ? make_non_interleaved_segment(make_non_interleaved_proj_data_info(proj_data_info_in),
-                                                              proj_data_in.get_segment_by_sinogram(i_seg_in /*,i_tof_in*/))
-                               : proj_data_in.get_segment_by_sinogram(i_seg_in /*,i_tof_in*/);
+                                                              proj_data_in.get_segment_by_sinogram(i_seg_in, i_tof_in))
+                               : proj_data_in.get_segment_by_sinogram(i_seg_in, i_tof_in);
 
             const Array<3, float> extended3 = [&]() -> Array<3, float> {
-              if (i_seg_in != 0)
+              if (i_seg_in != 0 || i_tof_in != 0)
                 {
-                  SegmentBySinogram<float> opposite_segment = proj_data_in.get_segment_by_sinogram(-i_seg_in);
-                  const SegmentBySinogram<float> swapped_opposite
-                      = make_swapped_segment(opposite_segment, *proj_data_info_in_no_arc_corr_sptr, segment.get_segment_num());
+                  SegmentBySinogram<float> opposite_segment = proj_data_in.get_segment_by_sinogram(-i_seg_in, -i_tof_in);
+                  const SegmentBySinogram<float> swapped_opposite = make_swapped_segment(opposite_segment,
+                                                                                         *proj_data_info_in_no_arc_corr_sptr,
+                                                                                         segment.get_segment_num(),
+                                                                                         segment.get_timing_pos_num());
                   // views, axial, tangential
                   return extend_segment(segment, 5, 0, 5, &swapped_opposite);
                 }
@@ -788,17 +792,14 @@ interpolate_projdata_3d(ProjData& proj_data_out,
 
             BSpline::BSplinesRegularGrid<3, float, float> proj_data_interpolator(these_types);
             proj_data_interpolator.set_coef(extended3);
-            auto sino_3D_out = proj_data_info_in_up_sptr->get_empty_segment_by_sinogram(i_seg_in, false);
+            auto sino_3D_out = proj_data_info_in_up_sptr->get_empty_segment_by_sinogram(i_seg_in, false, i_tof_in);
             sample_function_using_index_converter(sino_3D_out, proj_data_interpolator, index_converter);
             if (proj_data_in_up_sptr->set_segment(sino_3D_out) == Succeeded::no)
               {
                 warning(boost::format("We could not set the segment (%1%) in proj_data_in_up") % i_seg_in);
               }
           }
-
-#ifdef STIR_TOF
       }
-#endif
   }
 
   info("interpolate_projdata: Finished interpolating views and tangential positions!");
@@ -838,14 +839,12 @@ interpolate_projdata_3d(ProjData& proj_data_out,
   const double ring_ratio = proj_data_info_out_no_arc_corr_sptr->get_ring_spacing()
                             / proj_data_info_in_up_no_arc_corr_sptr->get_ring_spacing(); // 0.4/2 = 0.2
 
-#ifdef STIR_TOF // Now it is better to NOT parallelise the TOF bins but the geometric loops.
   info("interpolate_projdata: Creating michelogram for 3D interpolation ...");
   for (int i_tof_in = proj_data_info_in_up_sptr->get_min_tof_pos_num();
        i_tof_in <= proj_data_info_in_up_sptr->get_max_tof_pos_num();
        ++i_tof_in)
     {
       const int cur_tof = i_tof_in;
-#endif
 
       // Create the 4D Michelogram R1.R1.D1.D2
       Array<4, float> downsampled_array_4d(mich_index);
@@ -862,9 +861,9 @@ interpolate_projdata_3d(ProjData& proj_data_out,
           int max_axial_pos = proj_data_info_in_up_sptr->get_max_axial_pos_num(i_seg);
 
           //             info( std::string("interpolate_projdata: Processing segment:") << i_seg );
-          info(boost::format("interpolate_projdata: Processing segment: %1%") % i_seg);
+          info(boost::format("interpolate_projdata: Processing segment: %1%, %2%") % i_seg % cur_tof);
 
-          SegmentBySinogram<float> sino3D = proj_data_in_up->get_segment_by_sinogram(i_seg /*, cur_tof*/);
+          SegmentBySinogram<float> sino3D = proj_data_in_up->get_segment_by_sinogram(i_seg, cur_tof);
 
           for (int i_axial = min_axial_pos; i_axial <= max_axial_pos; ++i_axial)
             {
@@ -919,9 +918,7 @@ interpolate_projdata_3d(ProjData& proj_data_out,
         {
           int min_axial_pos = proj_data_info_out_no_arc_corr_sptr->get_min_axial_pos_num(i_seg);
           int max_axial_pos = proj_data_info_out_no_arc_corr_sptr->get_max_axial_pos_num(i_seg);
-          auto _sino3D
-              = proj_data_info_out_no_arc_corr_sptr->get_empty_segment_by_sinogram(i_seg, false /*,
-  cur_tof*/);
+          auto _sino3D = proj_data_info_out_no_arc_corr_sptr->get_empty_segment_by_sinogram(i_seg, false, cur_tof);
           info(boost::format("interpolate_projdata: Interpolating michelogram, segment: %1%") % i_seg);
 
           for (int i_view = proj_data_info_out_no_arc_corr_sptr->get_min_view_num();
@@ -969,17 +966,13 @@ interpolate_projdata_3d(ProjData& proj_data_out,
           if (proj_data_out.set_segment(_sino3D) == Succeeded::no)
             error("set_segment_failed");
         }
-
-#ifdef STIR_TOF
     }
-#endif
-
   info("interpolate_projdata: Finished michelogram interpolation!");
   if (clean_up)
     {
       info("Cleaning up tmp_in_up");
-      std::remove("tmp_in_up.hs");
-      std::remove("tmp_in_up.s");
+      // std::remove("tmp_in_up.hs");
+      // std::remove("tmp_in_up.s");
     }
 
   return Succeeded::yes;

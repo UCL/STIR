@@ -84,7 +84,7 @@ extend_segment(const SegmentBySinogram<float>& segment,
       // 180°: the tangential positions need to be flipped when wrapping.
       // For segment 0 the mirrored data is this same segment; for any
       // other segment n, it lives in segment -n instead.
-      if (segment.get_segment_num() == 0)
+      if (segment.get_segment_num() == 0 && opposite_segment_ptr == nullptr)
         {
           flip_views = true;
         }

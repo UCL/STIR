@@ -63,7 +63,7 @@ private:
   void swap_segments_test();
   void extend_projdata_test();
   void scatter_interpolation_test_blocks();
-  void scatter_interpolation_test_cyl(const bool do_3d = false, const bool do_span = false);
+  void scatter_interpolation_test_cyl(const bool do_3d = false, const bool do_span = false, const bool do_tof = false);
   void scatter_interpolation_test_blocks_asymmetric();
   void scatter_interpolation_test_cyl_asymmetric(const bool do_3d = false, const bool do_span = false);
   void scatter_interpolation_test_blocks_downsampled();
@@ -465,7 +465,7 @@ InterpolationTests::create_data(const shared_ptr<const ProjDataInfo>& proj_data_
 {
   // project the cylinder onto the full-scale scanner proj data
   auto pm = ProjMatrixByBinUsingRayTracing();
-  pm.set_use_actual_detector_boundaries(true);
+  pm.set_use_actual_detector_boundaries(false);
   pm.enable_cache(false);
   auto forw_proj = ForwardProjectorByBinUsingProjMatrixByBin(std::make_shared<ProjMatrixByBinUsingRayTracing>(pm));
   forw_proj.set_up(proj_data_info_sptr, std::make_shared<VoxelsOnCartesianGrid<float>>(emission_map));
@@ -593,10 +593,10 @@ InterpolationTests::scatter_interpolation_test_blocks()
 }
 
 void
-InterpolationTests::scatter_interpolation_test_cyl(const bool do_3d, const bool do_span)
+InterpolationTests::scatter_interpolation_test_cyl(const bool do_3d, const bool do_span, const bool do_tof)
 {
   info("Performing symmetric interpolation test for Cylindrical scanner");
-
+  int tof_mashing = 0;
   // define the original scanner and a downsampled one, as it would be used for scatter simulation
   auto scanner = Scanner(Scanner::User_defined_scanner,
                          "Some_symmetric_scanner",
@@ -626,6 +626,12 @@ InterpolationTests::scatter_interpolation_test_cyl(const bool do_3d, const bool 
                          4.0,
                          24.0,
                          24.0);
+  if (do_tof)
+    {
+      scanner.set_max_num_timing_poss(3);
+      scanner.set_size_of_timing_poss(500);
+      scanner.set_timing_resolution(10);
+    }
   scanner.set_up();
   auto downsampled_scanner = Scanner(Scanner::User_defined_scanner,
                                      "Some_symmetric_scanner",
@@ -655,14 +661,21 @@ InterpolationTests::scatter_interpolation_test_cyl(const bool do_3d, const bool 
                                      12.0,
                                      120.0,
                                      72.0);
+  if (do_tof)
+    {
+      downsampled_scanner.set_max_num_timing_poss(3);
+      downsampled_scanner.set_size_of_timing_poss(500);
+      downsampled_scanner.set_timing_resolution(10);
+      tof_mashing = 1;
+    }
   downsampled_scanner.set_up();
 
   int span = do_span ? 3 : 1;
-  auto proj_data_info = shared_ptr<ProjDataInfo>(
-      std::move(ProjDataInfo::construct_proj_data_info(std::make_shared<Scanner>(scanner), span, 29, 96, 150, false)));
+  auto proj_data_info = shared_ptr<ProjDataInfo>(std::move(
+      ProjDataInfo::construct_proj_data_info(std::make_shared<Scanner>(scanner), span, 29, 96, 150, false, tof_mashing)));
   int downsampled_rings = do_3d ? 5 : 0;
   auto downsampled_proj_data_info = shared_ptr<ProjDataInfo>(std::move(ProjDataInfo::construct_proj_data_info(
-      std::make_shared<Scanner>(downsampled_scanner), 1, downsampled_rings, 32, int(150 * 64 / 192), false)));
+      std::make_shared<Scanner>(downsampled_scanner), 1, downsampled_rings, 32, int(150 * 64 / 192), false, tof_mashing)));
 
   auto proj_data = ProjDataInMemory(this->exam_info_sptr, proj_data_info);
 
@@ -679,17 +692,20 @@ InterpolationTests::scatter_interpolation_test_cyl(const bool do_3d, const bool 
   if (!proj_data_info_no_arc_corr_sptr)
     error("Expected the in projection data info to be a ProjDataInfoCylindricalNoArcCorr.");
 
-  for (int i_seg = interpolated_proj_data_sptr->get_min_segment_num(); i_seg <= 0; ++i_seg)
+  for (int i_tof = interpolated_proj_data_sptr->get_min_tof_pos_num(); i_tof <= 0; ++i_tof)
     {
-      info(stir::format("Checking segment: {}", i_seg));
-      if (i_seg != 0)
+      for (int i_seg = interpolated_proj_data_sptr->get_min_segment_num(); i_seg <= 0; ++i_seg)
         {
-          auto opp_sptr
-              = std::make_shared<SegmentBySinogram<float>>(interpolated_proj_data_sptr->get_segment_by_sinogram(-i_seg));
-          check_symmetry(interpolated_proj_data_sptr->get_segment_by_sinogram(i_seg), opp_sptr);
+          info(stir::format("Checking segment and TOF: {} {}", i_seg, i_tof));
+          if (i_seg != 0)
+            {
+              auto opp_sptr = std::make_shared<SegmentBySinogram<float>>(
+                  interpolated_proj_data_sptr->get_segment_by_sinogram(-i_seg, i_tof));
+              check_symmetry(interpolated_proj_data_sptr->get_segment_by_sinogram(i_seg, i_tof), opp_sptr);
+            }
+          else
+            check_symmetry(interpolated_proj_data_sptr->get_segment_by_sinogram(i_seg, i_tof));
         }
-      else
-        check_symmetry(interpolated_proj_data_sptr->get_segment_by_sinogram(i_seg));
     }
 }
 
@@ -1128,8 +1144,9 @@ InterpolationTests::run_tests()
   extend_projdata_test();
   scatter_interpolation_test_blocks();
   scatter_interpolation_test_cyl();
-  scatter_interpolation_test_cyl(true);       // 3D
-  scatter_interpolation_test_cyl(true, true); // 3D, span
+  scatter_interpolation_test_cyl(true);              // 3D
+  scatter_interpolation_test_cyl(true, true);        // 3D, span
+  scatter_interpolation_test_cyl(true, false, true); // 3D, no span, tof
   scatter_interpolation_test_blocks_asymmetric();
   scatter_interpolation_test_cyl_asymmetric();
   scatter_interpolation_test_cyl_asymmetric(true); // 3D

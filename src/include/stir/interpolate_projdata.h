@@ -69,7 +69,8 @@ Succeeded interpolate_projdata_3d(ProjData& proj_data_out,
                                   bool clean_up = true);
 SegmentBySinogram<float> make_swapped_segment(const SegmentBySinogram<float>& other_segment,
                                               const ProjDataInfoCylindricalNoArcCorr& proj_data_info,
-                                              const int target_segment_num);
+                                              const int target_segment_num,
+                                              const int target_timing_pos = 0);
 
 //@}
 
