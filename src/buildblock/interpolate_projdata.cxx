@@ -122,7 +122,10 @@ make_non_interleaved_proj_data_info(const ProjDataInfo& proj_data_info)
 
 // access Sinogram element with wrap-around and boundary conditions
 static float
-sino_element(const Sinogram<float>& sinogram, const int view_num, const int tangential_pos_num)
+sino_element(const Sinogram<float>& sinogram,
+             const Sinogram<float>& swapped_opposite,
+             const int view_num,
+             const int tangential_pos_num)
 {
   assert(sinogram.get_min_view_num() == 0);
   const int num_views = sinogram.get_num_views();
@@ -130,11 +133,13 @@ sino_element(const Sinogram<float>& sinogram, const int view_num, const int tang
   if (tang_pos_num < sinogram.get_min_tangential_pos_num() || tang_pos_num > sinogram.get_max_tangential_pos_num())
     return 0.F;
   else
-    return sinogram[view_num % num_views][tang_pos_num];
+    return (view_num >= num_views ? swapped_opposite : sinogram)[view_num % num_views][tang_pos_num];
 }
 
 static void
-make_non_interleaved_sinogram(Sinogram<float>& out_sinogram, const Sinogram<float>& in_sinogram)
+make_non_interleaved_sinogram(Sinogram<float>& out_sinogram,
+                              const Sinogram<float>& in_sinogram,
+                              const Sinogram<float>& swapped_opposite)
 {
   if (is_null_ptr(dynamic_pointer_cast<const ProjDataInfoCylindricalNoArcCorr>(in_sinogram.get_proj_data_info_sptr())))
     error("make_non_interleaved_proj_data is only appropriate for non-arccorrected data");
@@ -142,8 +147,6 @@ make_non_interleaved_sinogram(Sinogram<float>& out_sinogram, const Sinogram<floa
   assert(out_sinogram.get_min_view_num() == 0);
   assert(in_sinogram.get_min_view_num() == 0);
   assert(out_sinogram.get_num_views() == in_sinogram.get_num_views() * 2);
-  assert(in_sinogram.get_segment_num() == 0);
-  assert(out_sinogram.get_segment_num() == 0);
 
   for (int view_num = out_sinogram.get_min_view_num(); view_num <= out_sinogram.get_max_view_num(); ++view_num)
     {
@@ -154,18 +157,20 @@ make_non_interleaved_sinogram(Sinogram<float>& out_sinogram, const Sinogram<floa
           if ((view_num + tangential_pos_num) % 2 == 0)
             {
               const int in_view_num = view_num % 2 == 0 ? view_num / 2 : (view_num + 1) / 2;
-              out_sinogram[view_num][tangential_pos_num] = sino_element(in_sinogram, in_view_num, tangential_pos_num);
+              out_sinogram[view_num][tangential_pos_num]
+                  = sino_element(in_sinogram, swapped_opposite, in_view_num, tangential_pos_num);
             }
           else
             {
               const int next_in_view = view_num / 2 + 1;
               const int other_in_view = (view_num + 1) / 2;
 
-              out_sinogram[view_num][tangential_pos_num] = (sino_element(in_sinogram, view_num / 2, tangential_pos_num)
-                                                            + sino_element(in_sinogram, next_in_view, tangential_pos_num)
-                                                            + sino_element(in_sinogram, other_in_view, tangential_pos_num - 1)
-                                                            + sino_element(in_sinogram, other_in_view, tangential_pos_num + 1))
-                                                           / 4;
+              out_sinogram[view_num][tangential_pos_num]
+                  = (sino_element(in_sinogram, swapped_opposite, view_num / 2, tangential_pos_num)
+                     + sino_element(in_sinogram, swapped_opposite, next_in_view, tangential_pos_num)
+                     + sino_element(in_sinogram, swapped_opposite, other_in_view, tangential_pos_num - 1)
+                     + sino_element(in_sinogram, swapped_opposite, other_in_view, tangential_pos_num + 1))
+                    / 4;
             }
         }
     }
@@ -186,28 +191,25 @@ make_non_interleaved_sinogram(Sinogram<float>& out_sinogram, const Sinogram<floa
   }
 #endif
 
-static void
-make_non_interleaved_segment(SegmentBySinogram<float>& out_segment, const SegmentBySinogram<float>& in_segment)
+// swapped_opposite: what the views continue with after 180 degrees (see make_swapped_segment); nullptr: the segment itself
+static SegmentBySinogram<float>
+make_non_interleaved_segment(const shared_ptr<const ProjDataInfo>& non_interleaved_proj_data_info_sptr,
+                             const SegmentBySinogram<float>& in_segment,
+                             const SegmentBySinogram<float>* swapped_opposite_ptr = nullptr)
 {
   if (is_null_ptr(dynamic_pointer_cast<const ProjDataInfoCylindricalNoArcCorr>(in_segment.get_proj_data_info_sptr())))
     error("make_non_interleaved_proj_data is only appropriate for non-arccorrected data");
 
+  const SegmentBySinogram<float>& swapped_opposite = swapped_opposite_ptr ? *swapped_opposite_ptr : in_segment;
+  SegmentBySinogram<float> out_segment(non_interleaved_proj_data_info_sptr, in_segment.get_segment_indices());
   for (int axial_pos_num = out_segment.get_min_axial_pos_num(); axial_pos_num <= out_segment.get_max_axial_pos_num();
        ++axial_pos_num)
     {
       Sinogram<float> out_sinogram = out_segment.get_sinogram(axial_pos_num);
-      make_non_interleaved_sinogram(out_sinogram, in_segment.get_sinogram(axial_pos_num));
+      make_non_interleaved_sinogram(
+          out_sinogram, in_segment.get_sinogram(axial_pos_num), swapped_opposite.get_sinogram(axial_pos_num));
       out_segment.set_sinogram(out_sinogram);
     }
-}
-
-static SegmentBySinogram<float>
-make_non_interleaved_segment(const shared_ptr<const ProjDataInfo>& non_interleaved_proj_data_info_sptr,
-                             const SegmentBySinogram<float>& in_segment)
-{
-  SegmentBySinogram<float> out_segment(non_interleaved_proj_data_info_sptr, in_segment.get_segment_indices());
-
-  make_non_interleaved_segment(out_segment, in_segment);
   return out_segment;
 }
 
@@ -751,27 +753,22 @@ interpolate_projdata_3d(ProjData& proj_data_out,
               return index_in;
             };
 
-            auto segment = remove_interleaving
-                               ? make_non_interleaved_segment(make_non_interleaved_proj_data_info(proj_data_info_in),
-                                                              proj_data_in.get_segment_by_sinogram(i_seg_in, i_tof_in))
-                               : proj_data_in.get_segment_by_sinogram(i_seg_in, i_tof_in);
-
-            const Array<3, float> extended3 = [&]() -> Array<3, float> {
-              if (i_seg_in != 0 || i_tof_in != 0)
-                {
-                  SegmentBySinogram<float> opposite_segment = proj_data_in.get_segment_by_sinogram(-i_seg_in, -i_tof_in);
-                  const SegmentBySinogram<float> swapped_opposite = make_swapped_segment(opposite_segment,
-                                                                                         *proj_data_info_in_no_arc_corr_sptr,
-                                                                                         segment.get_segment_num(),
-                                                                                         segment.get_timing_pos_num());
-                  // views, axial, tangential
-                  return extend_segment(segment, 5, 0, 5, &swapped_opposite);
-                }
-              else
-                {
-                  return extend_segment(segment, 5, 0, 5, nullptr);
-                }
-            }();
+            auto segment = proj_data_in.get_segment_by_sinogram(i_seg_in, i_tof_in);
+            // After 180 degrees the views continue in the opposite segment and TOF bin.
+            auto swapped_opposite = make_swapped_segment(proj_data_in.get_segment_by_sinogram(-i_seg_in, -i_tof_in),
+                                                         *proj_data_info_in_no_arc_corr_sptr,
+                                                         i_seg_in,
+                                                         i_tof_in);
+            if (remove_interleaving)
+              {
+                const auto non_interleaved_info_sptr = make_non_interleaved_proj_data_info(proj_data_info_in);
+                auto new_segment = make_non_interleaved_segment(non_interleaved_info_sptr, segment, &swapped_opposite);
+                auto new_opposite = make_non_interleaved_segment(non_interleaved_info_sptr, swapped_opposite, &segment);
+                segment = new_segment;
+                swapped_opposite = new_opposite;
+              }
+            // views, axial, tangential
+            const Array<3, float> extended3 = extend_segment(segment, 5, 0, 5, &swapped_opposite);
 
             if (segment.get_num_axial_poss() < bspline_min_samples(spline_type))
               {

@@ -502,7 +502,7 @@ InterpolationTests::create_upsampled_data(const shared_ptr<const ProjDataInfo>& 
   else
     {
       auto interpolated_proj_data_sptr = std::make_shared<ProjDataInMemory>(this->exam_info_sptr, proj_data_info_sptr);
-      interpolate_projdata_3d(*interpolated_proj_data_sptr, *downsampled_proj_data, BSpline::linear, false);
+      interpolate_projdata_3d(*interpolated_proj_data_sptr, *downsampled_proj_data, BSpline::linear, true);
       // write the proj data to file
       interpolated_proj_data_sptr->write_to_file("interpolated_sino" + suffix + ".hs");
 
