@@ -78,6 +78,12 @@
       Fixing <a href=https://github.com/UCL/STIR/issues/1815>issue #1815</a>.
     </li>
     <li>
+      fix reading and writing TOF projection data with more than 2<sup>31</sup> bins per TOF position. The offset
+      of every TOF position but the first was wrong, as it overflowed an <code>int</code>.
+      <br>
+      Fixing <a href=https://github.com/UCL/STIR/issues/1838>issue #1838</a>.
+    </li>
+    <li>
       Python: the numpy array returned by <code>as_array()</code> was never freed (since STIR 6.3), such that memory use
       increased with every call.
       <br>

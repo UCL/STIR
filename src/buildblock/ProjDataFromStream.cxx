@@ -121,11 +121,12 @@ ProjDataFromStream::ProjDataFromStream(shared_ptr<const ExamInfo> const& exam_in
 void
 ProjDataFromStream::activate_TOF()
 {
-  int sum = 0;
+  // Note: use streamoff, as the number of bins can be larger than what fits in an int
+  streamoff sum = 0;
   for (int segment_num = proj_data_info_sptr->get_min_segment_num(); segment_num <= proj_data_info_sptr->get_max_segment_num();
        ++segment_num)
     {
-      sum += get_num_axial_poss(segment_num) * get_num_views() * get_num_tangential_poss();
+      sum += static_cast<streamoff>(get_num_axial_poss(segment_num)) * get_num_views() * get_num_tangential_poss();
     }
 
   offset_3d_data = static_cast<streamoff>(sum * on_disk_data_type.size_in_bytes());

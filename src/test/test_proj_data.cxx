@@ -8,6 +8,7 @@
 
   \author Kris Thielemans
   \author Daniel Deidda
+  \author Robert Twyman Skelly
 
 */
 /*
@@ -21,6 +22,7 @@
 */
 
 #include "stir/ProjDataInMemory.h"
+#include "stir/ProjDataFromStream.h"
 #include "stir/ProjDataInterfile.h"
 #include "stir/ExamInfo.h"
 #include "stir/ProjDataInfo.h"
@@ -35,9 +37,61 @@
 #include "stir/IndexRange4D.h"
 #include "stir/CPUTimer.h"
 #include <algorithm>
+#include <iostream>
 #include <numeric>
+#include <streambuf>
 
 START_NAMESPACE_STIR
+
+/*!
+  \ingroup test
+  \ingroup projdata
+  \brief Stream buffer that stores no data, but remembers where it was last read or written
+
+  This allows testing file offsets for data that are too large to have in a test.
+  Reading returns zeroes.
+*/
+class PositionRecordingStreamBuf : public std::streambuf
+{
+public:
+  std::streamoff last_read_offset = -1;
+  std::streamoff last_write_offset = -1;
+
+protected:
+  pos_type seekoff(off_type off, std::ios_base::seekdir dir, std::ios_base::openmode) override
+  {
+    if (dir == std::ios_base::end)
+      return pos_type(off_type(-1));
+    const off_type new_offset = dir == std::ios_base::beg ? off : current_offset + off;
+    if (new_offset < 0)
+      return pos_type(off_type(-1));
+    current_offset = new_offset;
+    return pos_type(current_offset);
+  }
+
+  pos_type seekpos(pos_type pos, std::ios_base::openmode which) override
+  {
+    return seekoff(off_type(pos), std::ios_base::beg, which);
+  }
+
+  std::streamsize xsgetn(char* s, std::streamsize n) override
+  {
+    last_read_offset = current_offset;
+    std::fill_n(s, n, '\0');
+    current_offset += n;
+    return n;
+  }
+
+  std::streamsize xsputn(const char*, std::streamsize n) override
+  {
+    last_write_offset = current_offset;
+    current_offset += n;
+    return n;
+  }
+
+private:
+  off_type current_offset = 0;
+};
 
 /*!
   \ingroup test
@@ -51,6 +105,8 @@ public:
 private:
   void run_tests_on_proj_data(ProjData&);
   void run_tests_in_memory_only(ProjDataInMemory&);
+  //! Test offsets in a stream with more than 2^31 bins per TOF position
+  void run_tests_large_TOF_offsets();
 };
 
 void
@@ -404,6 +460,56 @@ ProjDataTests::run_tests_in_memory_only(ProjDataInMemory& proj_data)
 }
 
 void
+ProjDataTests::run_tests_large_TOF_offsets()
+{
+  std::cerr << "\ntest offsets for TOF data with more than 2^31 bins per TOF position\n";
+
+  shared_ptr<ExamInfo> exam_info_sptr(new ExamInfo);
+  exam_info_sptr->imaging_modality = ImagingModality::PT;
+  shared_ptr<Scanner> scanner_sptr(new Scanner(Scanner::Siemens_Quadra));
+  shared_ptr<ProjDataInfo> proj_data_info_sptr(ProjDataInfo::construct_proj_data_info(scanner_sptr,
+                                                                                      /*span*/ 1,
+                                                                                      /*max_delta*/ 34,
+                                                                                      /*views*/ 399,
+                                                                                      /*tang_pos*/ 520,
+                                                                                      /*arc_corrected*/ false,
+                                                                                      /*tof_mashing*/ 88));
+
+  const auto num_bins_per_tof_pos
+      = static_cast<std::streamoff>(proj_data_info_sptr->size_all()) / proj_data_info_sptr->get_num_tof_poss();
+  // check that the test does what it is supposed to do
+  check(proj_data_info_sptr->get_num_tof_poss() > 1, "large TOF: more than 1 TOF position");
+
+  for (const auto storage_order :
+       { ProjDataFromStream::Timing_Segment_View_AxialPos_TangPos, ProjDataFromStream::Timing_Segment_AxialPos_View_TangPos })
+    {
+      PositionRecordingStreamBuf buf;
+      shared_ptr<std::iostream> stream_sptr(new std::iostream(&buf));
+      // use an offset for the start of the data as well
+      const std::streamoff header_size = 100;
+      ProjDataFromStream proj_data(
+          exam_info_sptr, proj_data_info_sptr, stream_sptr, header_size, storage_order, NumericType::FLOAT);
+
+      // first bin in the stream for every TOF position
+      const int segment_num = proj_data.get_min_segment_num();
+      Bin bin(segment_num,
+              proj_data.get_min_view_num(),
+              proj_data.get_min_axial_pos_num(segment_num),
+              proj_data.get_min_tangential_pos_num());
+      std::streamoff expected_offset = header_size;
+      for (bin.timing_pos_num() = proj_data.get_min_tof_pos_num(); bin.timing_pos_num() <= proj_data.get_max_tof_pos_num();
+           ++bin.timing_pos_num())
+        {
+          proj_data.get_bin_value(bin);
+          check_if_equal(buf.last_read_offset, expected_offset, "large TOF: offset when reading");
+          proj_data.set_bin_value(bin);
+          check_if_equal(buf.last_write_offset, expected_offset, "large TOF: offset when writing");
+          expected_offset += num_bins_per_tof_pos * static_cast<std::streamoff>(sizeof(float));
+        }
+    }
+}
+
+void
 ProjDataTests::run_tests()
 {
   std::cerr << "-------- Testing ProjData --------\n";
@@ -472,6 +578,8 @@ ProjDataTests::run_tests()
         exam_info_sptr, proj_data_info_sptr, "test_proj_data.hs", std::ios::in | std::ios::out | std::ios::trunc);
     run_tests_on_proj_data(proj_data_interfile);
   }
+
+  run_tests_large_TOF_offsets();
 }
 END_NAMESPACE_STIR
 
