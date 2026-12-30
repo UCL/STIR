@@ -264,6 +264,13 @@ public:
           float transaxial_block_spacing_v = -1.0f,
           const std::string& crystal_map_file_name = "");
 
+  //! Create a pointer to a new object with identical values
+  /*!
+   This function helps with the SWIG interface, but also allows future-proofing
+   for when Scanner becomes a hierarchy
+   */
+  virtual Scanner* clone() const { return new Scanner(*this); }
+
   //! Initialise internal geometry
   /*! Currently called in the set_params() functions, but needs to be
       called explicitly when afterwards using any of the other \c set_ functions

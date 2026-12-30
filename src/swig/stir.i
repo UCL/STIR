@@ -91,6 +91,7 @@
 #include "stir/DiscretisedDensityOnCartesianGrid.h"
 #include "stir/PixelsOnCartesianGrid.h"
 #include "stir/VoxelsOnCartesianGrid.h"
+#include "stir/centre_of_gravity.h"
 #include "stir/zoom.h"
 
 #include "stir/GeneralisedPoissonNoiseGenerator.h"
@@ -655,6 +656,10 @@
     SWIG_exception(SWIG_RuntimeError, e.c_str());
   }
 } 
+
+// This would generate copy-constructors even if only implicit in C++.
+// However, this is disabled as SWIG then attempts to use it for some abstract classes
+// %copyctor;
 
 // declare some functions that return a new pointer such that SWIG can release memory properly
 %newobject *::clone;

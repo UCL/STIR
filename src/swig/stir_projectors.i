@@ -23,6 +23,10 @@
 %rename (get_proj_matrix) *::get_proj_matrix;
 %rename (get_attenuation_image) *::get_attenuation_image_sptr;
 
+%shared_ptr(stir::ProjMatrixElemsForOneBin);
+%include "stir/recon_buildblock/ProjMatrixElemsForOneBin.h"
+ADD_REPR(stir::ProjMatrixElemsForOneBin, %arg($self->get_bin()));
+
 %shared_ptr(stir::ForwardProjectorByBin);
 %shared_ptr(stir::RegisteredParsingObject<stir::ForwardProjectorByBinUsingProjMatrixByBin,
     stir::ForwardProjectorByBin>);
