@@ -13,8 +13,10 @@
   \ingroup CUDA
   \brief CUDA kernels for element-wise operations on arrays
 
-  \author Kris Thielemans
+  \author Valerio Cosmi
   \author Matteo Neel Colombo
+  \author Casper da Costa-Luis
+  \author Kris Thielemans
 */
 
 #include "stir/algebraic_kernels.h"
