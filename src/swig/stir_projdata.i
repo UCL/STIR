@@ -71,6 +71,7 @@
 %include "stir/ProjDataInfoCylindrical.h"
 %include "stir/ProjDataInfoCylindricalArcCorr.h"
 %include "stir/ProjDataInfoCylindricalNoArcCorr.h"
+%include "stir/ProjDataInfoPETScannerWithDiscreteDetectors.h"
 %include "stir/ProjDataInfoGeneric.h"
 %include "stir/ProjDataInfoGenericNoArcCorr.h"
 %include "stir/ProjDataInfoBlocksOnCylindricalNoArcCorr.h"

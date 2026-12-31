@@ -77,3 +77,6 @@
 
 %include "stir/IO/write_to_file.h"
 %template(write_image_to_file) stir::write_to_file<DiscretisedDensity<3, float> >;
+
+%include "stir/centre_of_gravity.h"
+%template(find_centre_of_gravity_in_mm) stir::find_centre_of_gravity_in_mm<float>;

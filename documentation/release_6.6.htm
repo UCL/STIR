@@ -93,7 +93,13 @@
       The Python projection data viewer (<code>stir.projdata_visualisation</code>) no longer crashes Python when
       <code>launch_GUI</code> is called more than once in the same session.
     </li>
- </ul>
+    <li>
+      Python: the <code>ProjDataInfoGeneric/BlocksOnCylindrical</code> classes now have the correct class hierarchy in Python
+      (SWIG didn't know they were derived from ProjDataInfo due to a missing <code>%include</code>).
+      <br>
+      See <a href=https://github.com/UCL/STIR/pull/1842>PR #1842</a>.
+    </li>
+  </ul>
 
   <h3>New functionality</h3>
   <h4>General</h4>
@@ -107,6 +113,17 @@
       <a href=https://github.com/UCL/STIR/pull/1687>PR #1687</a>.
     </li>
   </ul>
+  <h4>Python</h4>
+  <ul>
+    <li>
+      added Scanner:clone() (in C++ and hence Python) to allow copying a scanner in Python;
+      expose <code>ProjMatrixElemsForOneBin</code>;
+      expose <code>find_centre_of_gravity_in_mm</code>
+      <br>
+      See <a href=https://github.com/UCL/STIR/pull/1842>PR #1842</a>.
+    </li>
+  </ul>
+
   <h3>Changed functionality</h3>
   <ul>
     <li>
