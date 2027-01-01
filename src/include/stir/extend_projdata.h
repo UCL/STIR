@@ -33,6 +33,7 @@ START_NAMESPACE_STIR
 Array<3, float> extend_segment(const SegmentBySinogram<float>& segment,
                                const int view_extension = 5,
                                const int axial_extension = 5,
-                               const int tangential_extension = 5);
+                               const int tangential_extension = 5,
+                               const SegmentBySinogram<float>* opposite_segment_ptr = nullptr);
 
 END_NAMESPACE_STIR
