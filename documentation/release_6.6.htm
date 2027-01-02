@@ -90,6 +90,12 @@
       Fixing <a href=https://github.com/UCL/STIR/issues/1833>issue #1833</a>.
     </li>
     <li>
+      <code>BinNormalisationPETFromComponents</code> (and hence <code>apply_normfactors3D</code>) now works for TOF data.
+      Previously, <code>set_up()</code> called <code>error()</code>.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1843>PR #1843</a>, fixing <a href=https://github.com/UCL/STIR/issues/1829>issue #1829</a>.
+    </li>
+    <li>
       The Python projection data viewer (<code>stir.projdata_visualisation</code>) no longer crashes Python when
       <code>launch_GUI</code> is called more than once in the same session.
     </li>
@@ -265,6 +271,12 @@
       <code>test_SAFIRCListmodeInputFileFormat</code> checks that the LOR randomization sigma defaults to zero.
       <br>
       <a href=https://github.com/UCL/STIR/pull/1802>PR #1802</a>, fixing <a href=https://github.com/UCL/STIR/issues/1801>issue #1801</a>.
+    </li>
+    <li>
+      <code>test_BinNormalisationPETFromComponents</code> compares component-based normalisation with a direct computation
+      from the crystal efficiencies, for non-TOF and TOF data.
+      <br>
+      <a href=https://github.com/UCL/STIR/pull/1843>PR #1843</a>.
     </li>
     <li>
       <code>test_projdata_visualisation.py</code> tests the Python projection data viewer

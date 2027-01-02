@@ -28,6 +28,7 @@ set(${dir_SIMPLE_TEST_EXE_SOURCES}
         test_ML_norm.cxx
 	test_proj_data_info_subsets_pet.cxx
         test_SAFIRCListmodeInputFileFormat.cxx
+        test_BinNormalisationPETFromComponents.cxx
 )
 
 set(${dir_SIMPLE_TEST_EXE_SOURCES_NO_REGISTRIES}
