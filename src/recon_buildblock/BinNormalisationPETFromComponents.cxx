@@ -3,6 +3,7 @@
 /*
     Copyright (C) 2004, Hammersmith Imanet Ltd
     Copyright (C) 2022, University College London
+    Copyright (C) 2027, Tejaswi Naidu
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -186,8 +187,9 @@ BinNormalisationPETFromComponents::create_proj_data()
   FanProjData fan_data;
 
   shared_ptr<ExamInfo> exam_info_sptr(new ExamInfo);
-  this->invnorm_proj_data_sptr
-      = std::make_shared<ProjDataInMemory>(exam_info_sptr, this->proj_data_info_sptr, /* do not initialise */ false);
+  // The components do not depend on TOF, so we use non-TOF data (aside from saving memory, FanProjData doesn't support TOF).
+  this->invnorm_proj_data_sptr = std::make_shared<ProjDataInMemory>(
+      exam_info_sptr, this->proj_data_info_sptr->create_non_tof_clone(), /* do not initialise */ false);
   this->invnorm_proj_data_sptr->fill(1.F);
   make_fan_data_remove_gaps(fan_data, *this->invnorm_proj_data_sptr);
 
@@ -202,16 +204,23 @@ BinNormalisationPETFromComponents::create_proj_data()
   set_fan_data_add_gaps(*invnorm_proj_data_sptr, fan_data);
 }
 
+RelatedViewgrams<float>
+BinNormalisationPETFromComponents::get_invnorm_related_viewgrams(const RelatedViewgrams<float>& viewgrams) const
+{
+  const auto ind = viewgrams.get_basic_viewgram_indices();
+  shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(viewgrams.get_symmetries_ptr()->clone());
+  // invnorm_proj_data_sptr is non-TOF, so always use TOF bin 0
+  return invnorm_proj_data_sptr->get_related_viewgrams(ViewgramIndices(ind.view_num(), ind.segment_num(), 0), symmetries_sptr);
+}
+
 // as in BinNormalisationFromProjData
 void
 BinNormalisationPETFromComponents::apply(RelatedViewgrams<float>& viewgrams) const
 {
   this->check(*viewgrams.get_proj_data_info_sptr());
-  const auto vs_num = viewgrams.get_basic_view_segment_num();
-  shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(viewgrams.get_symmetries_ptr()->clone());
 
   // divide, but need to handle 0/0
-  const auto invnorm_relv = invnorm_proj_data_sptr->get_related_viewgrams(vs_num, symmetries_sptr, false);
+  const auto invnorm_relv = this->get_invnorm_related_viewgrams(viewgrams);
   auto v_iter = viewgrams.begin();
   auto invnorm_v_iter = invnorm_relv.begin();
   while (v_iter != viewgrams.end())
@@ -226,16 +235,15 @@ void
 BinNormalisationPETFromComponents::undo(RelatedViewgrams<float>& viewgrams) const
 {
   this->check(*viewgrams.get_proj_data_info_sptr());
-  const auto vs_num = viewgrams.get_basic_view_segment_num();
-  shared_ptr<DataSymmetriesForViewSegmentNumbers> symmetries_sptr(viewgrams.get_symmetries_ptr()->clone());
-  viewgrams *= invnorm_proj_data_sptr->get_related_viewgrams(vs_num, symmetries_sptr, false);
+  viewgrams *= this->get_invnorm_related_viewgrams(viewgrams);
 }
 
 float
 BinNormalisationPETFromComponents::get_bin_efficiency(const Bin& bin) const
 {
-  // need a copy at the moment
   Bin copy(bin);
+  // invnorm_proj_data_sptr is non-TOF
+  copy.timing_pos_num() = 0;
   return this->invnorm_proj_data_sptr->get_bin_value(copy);
 }
 

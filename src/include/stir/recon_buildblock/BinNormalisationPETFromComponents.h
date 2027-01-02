@@ -10,6 +10,7 @@
 */
 /*
     Copyright (C) 2022, University College London
+    Copyright (C) 2027, Tejaswi Naidu
     This file is part of STIR.
 
     SPDX-License-Identifier: Apache-2.0
@@ -57,6 +58,9 @@ START_NAMESPACE_STIR
   symmetries per bucket ( see the \c do_symmetry_per_block argument of allocate()).
   (The block factors still work per block, not bucket).
 
+  The factors do not depend on TOF. For TOF data, every TOF bin is therefore multiplied/divided with the same
+  (non-TOF) detection efficiency, as in BinNormalisationFromProjData with non-TOF normalisation data.
+
   This class does not actually set the relevant factors. That is left to external
   methods via the crystal_efficiencies(), geometric_factors() and block_factors()
   members. If they are not set, the factor is not applied (i.e. assumed to be 1).
@@ -68,7 +72,7 @@ START_NAMESPACE_STIR
   \todo The class currently does not handle "compressed" projection data (i.e. span etc).
 
   \todo Currently, set_up() creates a ProjDataInMemory object with the PET detection efficiencies.
-  This uses a lot of memory unfortunately.
+  This uses a lot of memory unfortunately (although it is non-TOF, even if the emission data is TOF).
 
 */
 class BinNormalisationPETFromComponents : public BinNormalisation
@@ -157,10 +161,13 @@ protected:
 
 private:
   static const char* const registered_name;
+  //! detection efficiencies, always non-TOF
   shared_ptr<ProjDataInMemory> invnorm_proj_data_sptr;
   bool _already_allocated;
   bool _is_trivial;
   void create_proj_data();
+  //! get the (non-TOF) detection efficiencies corresponding to \a viewgrams
+  RelatedViewgrams<float> get_invnorm_related_viewgrams(const RelatedViewgrams<float>& viewgrams) const;
 };
 
 END_NAMESPACE_STIR
